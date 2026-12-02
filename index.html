@@ -76,6 +76,18 @@ button,input,select{font:inherit;color:inherit}
 .tabs button{flex:none;border:0;background:transparent;color:var(--mut);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:550;font-size:14px;white-space:nowrap}
 .tabs button.on{background:var(--s3);color:var(--txt)}
 .tab{display:none;gap:16px}.tab.on{display:grid}
+.ferr{display:none;gap:16px}.ferr.on{display:grid}
+.pbar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.swg{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
+.swc{display:flex;flex-direction:column;align-items:center;justify-content:center;height:40px;border-radius:6px;background:var(--s3);color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;border:1px solid transparent;line-height:1.1}
+.swc small{font-size:9px;opacity:.85}
+.swc.ok{color:#0e1116;font-weight:600}
+.swc.bad{background:none;border:1px dashed var(--mut)}
+.swc.cur{border-color:var(--txt);box-shadow:0 0 0 1px var(--txt) inset;color:var(--txt)}
+.swc.orig{outline:2px solid var(--tx);outline-offset:1px}
+.rank{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;font-size:14px;color:var(--txt)}
+.rank span:nth-child(3n){text-align:right;color:var(--mut)}
 
 /* ---------- valores ---------- */
 .kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px;margin:0}
@@ -204,7 +216,7 @@ table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-nume
       <button data-t="modulacao">Modulação</button>
       <button data-t="enlace">Enlace</button>
       <button data-t="rota">Rota</button>
-      <button data-t="analise">Análise</button>
+      <button data-t="ferramentas">Ferramentas</button>
       <button data-t="terminal">Terminal</button>
     </nav>
 
@@ -331,7 +343,12 @@ table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-nume
     </section>
 
     <!-- ===== ANÁLISE ===== -->
-    <section class="tab" id="t-analise">
+    <section class="tab" id="t-ferramentas">
+      <div class="seg" id="ferrSeg" style="justify-self:start">
+        <button data-f="analise" class="on">Análise de campo</button>
+        <button data-f="varredura">Varredura de canais</button>
+      </div>
+      <div class="ferr on" id="f-analise">
       <div class="card">
         <h3>Ruído do rádio conectado <span class="badge" id="anBadge">parado</span></h3>
         <div class="grid g3" style="align-items:end">
@@ -382,6 +399,50 @@ table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-nume
         <h3>Últimas medições <span class="row"><button class="btn sm ghost" id="bAnClear">Limpar</button><button class="btn sm pri" id="bAnCsv">Baixar CSV</button></span></h3>
         <div class="tw" id="anRows"></div>
         <p class="hint">Os dados ficam guardados neste navegador até você limpar. Baixe o CSV ao fim de cada saída. Colunas: horário UTC, posição, precisão e fonte (gps, trilha, manual ou simulada), rótulo, ruído mín/méd/máx, enlace até o nó (se medido), canal, frequência nominal e parâmetros de rádio.</p>
+      </div>
+      </div>
+
+      <div class="ferr" id="f-varredura">
+        <div class="card">
+          <h3>Varredura de canais <span class="badge" id="swBadge">parada</span></h3>
+          <div class="grid g3" style="align-items:end">
+            <label class="field">Do canal<input id="swFrom" class="num" type="number" min="0" max="66" value="0"></label>
+            <label class="field">Até o canal<input id="swTo" class="num" type="number" min="0" max="66" value="66"></label>
+            <label class="field">Leituras por canal
+              <select id="swReads"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
+            <label class="field">Espera após trocar o canal
+              <select id="swWait"><option value="200">0,2 s</option><option value="500" selected>0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></label>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn pri" id="bSweep">Iniciar varredura</button>
+            <button class="btn" id="bSwCsv" disabled>Baixar CSV</button>
+          </div>
+          <p class="hint" id="swEst">–</p>
+          <p class="hint"><b>Experimental.</b> Para cada canal, a bancada usa o 0xD9 para mudar o rádio ligado ao aparelho e lê o ruído com o 0xD8. No fim, ou ao parar, ela devolve o rádio ao canal original. Durante a varredura o rádio fica fora da rede e não troca dados com os nodes. Funciona só com o alvo <b>Local</b>. O 0xD9 vale até reiniciar; se algo falhar no meio, reiniciar o módulo o devolve ao canal da senha.</p>
+        </div>
+        <div class="card" id="swProg" style="display:none">
+          <h3>Progresso <span id="swPct" class="num">0%</span></h3>
+          <div class="pbar"><i id="swBar"></i></div>
+          <div class="stat" style="margin-top:12px">
+            <div><small>Canal agora</small><b id="swCur">–</b></div>
+            <div><small>Varridos</small><b id="swDone">0 / 0</b></div>
+            <div><small>Restam</small><b id="swLeft">–</b></div>
+            <div><small>Tempo restante (ETA)</small><b id="swEta">–</b></div>
+            <div><small>Termina às</small><b id="swEnd">–</b></div>
+            <div><small>Decorrido</small><b id="swEl">–</b></div>
+          </div>
+          <p class="hint" id="swNote"></p>
+        </div>
+        <div class="card">
+          <h3>Canais varridos <span class="badge" id="swOrig">–</span></h3>
+          <div class="swg" id="swGrid"></div>
+          <div class="legend"><span><i style="background:var(--rx)"></i>calmo, ≤ −105 dBm</span><span><i style="background:var(--warn)"></i>−105 a −95</span><span><i style="background:var(--err)"></i>ruidoso, &gt; −95</span><span><i style="background:none;border:1px dashed var(--mut)"></i>sem resposta</span><span><i style="background:var(--s3)"></i>pendente</span></div>
+        </div>
+        <div class="grid g2">
+          <div class="card"><h3>Ruído por canal</h3><div class="plot" id="swChart"></div>
+            <p class="hint" style="margin-top:6px">Barras: ruído médio. Traço: máximo. Quanto mais baixa a barra, mais silencioso o canal.</p></div>
+          <div class="card"><h3>Canais mais silenciosos</h3><div id="swTop" class="hint" style="margin:0">Faça uma varredura para ver o ranking.</div></div>
+        </div>
       </div>
     </section>
 
@@ -909,6 +970,7 @@ async function cacheLocalCfg() {          // canal e parâmetros do rádio ligad
     Object.assign(AN.cfg, { mod: sf === 0 ? 'FSK' : 'LoRa', pot, bw: sf === 0 ? '' : (BWS[bw] ?? ''), sf: sf || '', cr: sf === 0 ? '' : `4/${4 + cr}` }); }
 }
 async function measureOnce() {
+  if (SW.run) { toast('Varredura em andamento', true); return false; }
   if (!link) { toast('Conecte um módulo primeiro', true); return false; }
   if (demo) moveSim();
   const fix = gpsFix();
@@ -943,6 +1005,7 @@ function updAuto() {
 async function toggleAuto() {
   if (AN.running) { AN.running = false; updAuto(); releaseWake(); return; }
   if (!link) return toast('Conecte um módulo primeiro', true);
+  if (SW.run) return toast('Varredura em andamento', true);
   AN.running = true; AN.warned = false; updAuto(); requestWake();
   while (AN.running && link) {
     const t0 = Date.now(); await measureOnce();
@@ -1039,6 +1102,137 @@ $('#fGpx').onchange = async e => {
 };
 watchPerm(); gpsTxt();
 
+/* ---------- varredura de canais ---------- */
+const SW = { run: false, stop: false, res: {}, list: [], orig: null, cur: null, t0: 0, durs: [], ended: 0 };
+const fmtDur = s => { s = Math.max(0, Math.round(s)); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : s + ' s'; };
+const clk = ms => new Date(ms).toLocaleTimeString('pt-BR');
+function swRange() {
+  const a = Math.floor(+$('#swFrom').value), b = Math.floor(+$('#swTo').value);
+  if ($('#swFrom').value === '' || $('#swTo').value === '' || !(a >= 0 && b <= 66 && a <= b)) return null;
+  return [a, b];
+}
+const swPerChannel = () => 0.3 + (+$('#swWait').value) / 1000 + (+$('#swReads').value) * 0.35;   // estimativa inicial, em segundos
+function swEstimate() {
+  const r = swRange();
+  $('#swEst').textContent = r ? `Estimativa inicial: ${r[1] - r[0] + 1} canais, cerca de ${fmtDur((r[1] - r[0] + 1) * swPerChannel())}. A previsão se ajusta durante a varredura.` : 'Informe um intervalo entre 0 e 66.';
+}
+function swStat(c) {
+  const rs = SW.res[c];
+  if (!rs) return { cls: c === SW.cur ? ' cur' : '', bg: '', txt: '' };
+  if (!rs.ok) return { cls: ' bad', bg: '', txt: '' };
+  return { cls: ' ok', bg: noiseColor(rs.n1), txt: rs.n1 };
+}
+function swRender() {
+  const r = swRange(), list = SW.list.length ? SW.list : (r ? Array.from({ length: r[1] - r[0] + 1 }, (_, i) => r[0] + i) : []);
+  const done = list.filter(c => SW.res[c]).length, tot = list.length || 1;
+  $('#swProg').style.display = (SW.run || SW.ended) ? '' : 'none';
+  $('#swPct').textContent = Math.round(done / tot * 100) + '%'; $('#swBar').style.width = (done / tot * 100) + '%';
+  $('#swDone').textContent = `${done} / ${list.length}`; $('#swLeft').textContent = list.length - done;
+  $('#swCur').textContent = SW.run && SW.cur !== null ? `${SW.cur} · ${nominal(SW.cur).toFixed(2).replace('.', ',')} MHz` : '–';
+  const now = Date.now(), el = SW.t0 ? ((SW.ended || now) - SW.t0) / 1000 : 0;
+  $('#swEl').textContent = SW.t0 ? fmtDur(el) : '–';
+  if (SW.run) {
+    const avg = SW.durs.length ? SW.durs.reduce((x, y) => x + y, 0) / SW.durs.length : swPerChannel();
+    const eta = (list.length - done) * avg;
+    $('#swEta').textContent = fmtDur(eta); $('#swEnd').textContent = clk(now + eta * 1000);
+  } else { $('#swEta').textContent = '–'; $('#swEnd').textContent = SW.ended ? clk(SW.ended) + ' (fim)' : '–'; }
+  // grade de canais
+  let g = '';
+  for (let c = 0; c <= 66; c++) {
+    const inR = list.includes(c), s = swStat(c);
+    const rs = SW.res[c], tip = `Canal ${c} · ${fmtMHz(nominal(c))}` + (rs ? (rs.ok ? ` · mín ${rs.n0} · méd ${rs.n1} · máx ${rs.n2} dBm` : ' · sem resposta') : inR ? ' · pendente' : ' · fora do intervalo');
+    g += `<div class="swc${s.cls}${c === SW.orig ? ' orig' : ''}" style="${s.bg ? 'background:' + s.bg : ''}${inR ? '' : ';opacity:.35'}" title="${tip}">${c}${s.txt !== '' ? `<small>${s.txt}</small>` : ''}</div>`;
+  }
+  $('#swGrid').innerHTML = g;
+  $('#swOrig').textContent = SW.orig !== null ? `canal original: ${SW.orig}` : '–';
+  swChart(); swTop();
+  $('#bSwCsv').disabled = !Object.keys(SW.res).length;
+  $('#swBadge').textContent = SW.run ? 'varrendo' : 'parada'; $('#swBadge').className = 'badge' + (SW.run ? ' acc' : '');
+  $('#bSweep').textContent = SW.run ? 'Parar varredura' : 'Iniciar varredura'; $('#bSweep').classList.toggle('on', SW.run); $('#bSweep').classList.toggle('pri', !SW.run);
+}
+function swChart() {
+  const W = 760, H = 240, L = 44, R = 8, T = 10, B = 30, pw = W - L - R, ph = H - T - B, bw = pw / 67;
+  const y = v => T + (1 - Math.max(0, Math.min(1, (v + 140) / 80))) * ph;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ruído por canal">`;
+  [-60, -80, -100, -120, -140].forEach(v => { s += `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
+  for (let c = 0; c <= 66; c++) {
+    const x = L + c * bw, rs = SW.res[c];
+    if (c % 5 === 0 || c === 66) s += `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${H - 14}" text-anchor="middle">${c}</text>`;
+    if (c === SW.orig) s += `<rect x="${x.toFixed(1)}" y="${H - 10}" width="${bw.toFixed(1)}" height="3" fill="var(--tx)"/>`;
+    if (!rs) continue;
+    if (!rs.ok) { s += `<text class="ax" x="${(x + bw / 2).toFixed(1)}" y="${T + ph - 4}" text-anchor="middle" fill="var(--err)">×</text>`; continue; }
+    const top = y(rs.n1);
+    s += `<rect x="${(x + 1).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(T + ph - top).toFixed(1)}" fill="${noiseColor(rs.n1)}"><title>Canal ${c}: méd ${rs.n1} dBm, máx ${rs.n2} dBm</title></rect>`;
+    s += `<line x1="${(x + 1).toFixed(1)}" x2="${(x + bw - 1).toFixed(1)}" y1="${y(rs.n2).toFixed(1)}" y2="${y(rs.n2).toFixed(1)}" stroke="var(--txt)" stroke-width="2"/>`;
+  }
+  $('#swChart').innerHTML = s + '</svg>';
+}
+function swTop() {
+  const ok = Object.entries(SW.res).filter(([, v]) => v.ok).map(([c, v]) => ({ c: +c, ...v })).sort((a, b) => a.n1 - b.n1 || a.n2 - b.n2).slice(0, 5);
+  if (!ok.length) return;
+  $('#swTop').innerHTML = '<div class="rank">' + ok.map(o => `<span class="mono">${String(o.c).padStart(2, '0')}</span><span>${fmtMHz(nominal(o.c))}</span><span>méd ${o.n1} · máx ${o.n2} dBm</span>`).join('') + '</div>' +
+    '<p class="hint" style="margin-top:10px">Ordenado pelo ruído médio. O canal que o módulo usa é decidido pela senha (senha mod 67); para usar um destes, escolha uma senha que resulte nele.</p>';
+}
+async function sweep() {
+  if (SW.run) { SW.stop = true; $('#swNote').textContent = 'Parando e devolvendo o rádio ao canal original…'; return; }
+  if (!link) return toast('Conecte um módulo primeiro', true);
+  if (isRemote()) return toast('A varredura só funciona no rádio local: mude o Alvo para Local', true);
+  if (AN.running) return toast('Pare a medição contínua da análise antes', true);
+  const rg = swRange(); if (!rg) return toast('Intervalo de canais inválido (0 a 66)', true);
+  const reads = +$('#swReads').value, wait = +$('#swWait').value;
+  if (!confirm(`Varrer os canais ${rg[0]} a ${rg[1]} (${rg[1] - rg[0] + 1} canais)?\nDurante a varredura o rádio sai do canal da rede. Ao final, ele volta ao canal original.`)) return;
+  const e2 = await request(frame(0, 0xE2, [0]), 0xE2, 'canal original (E2)');
+  if (!(e2 && e2.length >= 31)) return toast('Não consegui ler o canal atual do rádio; varredura cancelada', true);
+  localId = e2[0] | e2[1] << 8; SW.orig = e2[12];
+  Object.assign(SW, { run: true, stop: false, res: {}, durs: [], ended: 0, t0: Date.now(), cur: null,
+    list: Array.from({ length: rg[1] - rg[0] + 1 }, (_, i) => rg[0] + i) });
+  $('#swNote').textContent = ''; requestWake(); swRender();
+  const tick = setInterval(swRender, 500);
+  try {
+    for (const c of SW.list) {
+      if (SW.stop || !link) break;
+      const t1 = Date.now(); SW.cur = c; swRender();
+      const d9 = await request(frame(localId, 0xD9, [c]), 0xD9, 'varredura: canal ' + c, { timeout: 1500, retries: 1 });
+      const got = [];
+      if (d9) {
+        await sleep(wait);
+        for (let i = 0; i < reads && !SW.stop && link; i++) {
+          const n = await request(frame(localId, 0xD8, [0]), 0xD8, `ruído canal ${c} (D8)`, { timeout: 1500, retries: 1 });
+          if (n && n.length >= 8) got.push([-n[3], -n[4], -n[5]]);
+        }
+      }
+      if (SW.stop && !got.length) { SW.cur = null; break; }
+      SW.res[c] = got.length
+        ? { ok: true, k: got.length, n0: Math.min(...got.map(g => g[0])), n1: Math.round(got.reduce((a, g) => a + g[1], 0) / got.length), n2: Math.max(...got.map(g => g[2])), t: new Date().toISOString() }
+        : { ok: false, k: 0, t: new Date().toISOString() };
+      SW.durs.push((Date.now() - t1) / 1000);
+    }
+  } finally {
+    clearInterval(tick); SW.cur = null;
+    let back = false;
+    if (link) { const r = await request(frame(localId, 0xD9, [SW.orig]), 0xD9, 'varredura: voltando ao canal ' + SW.orig, { timeout: 1500, retries: 3 }); back = !!r; }
+    SW.run = false; SW.ended = Date.now(); releaseWake();
+    const nOk = Object.values(SW.res).filter(v => v.ok).length;
+    $('#swNote').textContent = (SW.stop ? 'Varredura interrompida. ' : 'Varredura concluída. ') + `${nOk} de ${Object.keys(SW.res).length} canais com leitura. ` +
+      (back ? `Rádio de volta ao canal ${SW.orig}.` : `ATENÇÃO: não confirmei a volta ao canal ${SW.orig}. Reinicie o módulo para ele voltar ao canal da senha.`);
+    if (!back) toast('Não consegui devolver o rádio ao canal original. Reinicie o módulo.', true);
+    swRender(); if (link) await readCfg();
+  }
+}
+function swCsv() {
+  const rows = ['timestamp_utc,canal,freq_nominal_mhz,leituras_ok,ok,ruido_min_dbm,ruido_med_dbm,ruido_max_dbm,canal_original'];
+  Object.keys(SW.res).map(Number).sort((a, b) => a - b).forEach(c => { const r = SW.res[c];
+    rows.push([r.t, c, nominal(c).toFixed(3), r.k, r.ok ? 1 : 0, r.ok ? r.n0 : '', r.ok ? r.n1 : '', r.ok ? r.n2 : '', SW.orig ?? ''].join(',')); });
+  download('rd42c-varredura-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv', rows.join('\n') + '\n', 'text/csv');
+}
+$('#bSweep').onclick = sweep; $('#bSwCsv').onclick = swCsv;
+['#swFrom', '#swTo', '#swReads', '#swWait'].forEach(s => $(s).addEventListener('change', () => { swEstimate(); if (!SW.run) swRender(); }));
+$$('#ferrSeg button').forEach(b => b.onclick = () => {
+  $$('#ferrSeg button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.ferr').forEach(f => f.classList.toggle('on', f.id === 'f-' + b.dataset.f));
+});
+swEstimate(); swRender();
+
 /* ---------- ações e abas ---------- */
 const ACT = { readCfg, readLora, writeLora, readClass, writeClass, readNoise, readRssi, readDiag, readAll, setCanal, setSenha, trace,
   clearGraph() { topo.paths = []; drawGraph(); } };
@@ -1049,6 +1243,7 @@ $$('#tabs button').forEach(b => b.onclick = () => {
 });
 
 /* ---------- rádio simulado ---------- */
+const SIMN = { 8: 14, 9: 26, 10: 30, 11: 22, 31: 12, 44: 20, 45: 34, 46: 18, 62: 8 };   // interferência simulada por canal
 function fakeRadio() {
   const st = { canal: 57, pot: 20, bw: 0, sf: 9, cr: 1, classe: 0, jan: 0 }, timers = []; let seq = 0;
   const paths = { 1: [1], 2: [1, 2], 3: [1, 3], 5: [1, 3, 5], 8: [2, 8] };
@@ -1066,7 +1261,7 @@ function fakeRadio() {
                  return mk(id, 0xD6, [0, st.pot, st.bw, st.sf, st.cr, 0xED]);
       case 0xC1: if (u[4] !== 0xFF) { st.classe = u[4]; st.jan = u[5]; } return mk(id, 0xC1, [0, 0, st.classe, st.jan]);
       case 0xE7: return mk(id, 0xE7, [rnd(18, 20), rnd(24, 27), rnd(31, 34), 32, 33, 34, ...new Array(6).fill(0), 2, ...new Array(11).fill(0)]);
-      case 0xD8: { const n = Math.round(120 - Math.min(AN.sim.step, 50) * 0.55); return mk(id, 0xD8, [n + rnd(4, 7), n + rnd(-1, 1), n - rnd(8, 14)]); }
+      case 0xD8: { const n = Math.round(120 - Math.min(AN.sim.step, 50) * 0.55 - (SIMN[st.canal] || 0)); return mk(id, 0xD8, [n + rnd(4, 7), n + rnd(-1, 1), n - rnd(8, 14)]); }
       case 0xD5: {
         if (simBase > 108 && Math.random() < .5) return;                 // sem cobertura: não responde
         const a = Math.min(125, Math.round(simBase + rnd(-3, 3))), b = Math.min(125, Math.round(simBase + rnd(-3, 3)));
