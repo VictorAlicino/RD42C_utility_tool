@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0d12">
+<title>Bancada RD42C</title>
+<style>
+:root{
+  --bg:#0e1116; --s1:#131820; --s2:#181e27; --s3:#1e2530; --line:#222a35; --line2:#2d3745;
+  --txt:#e6e9ef; --mut:#8d97a6; --dim:#5f6b7b;
+  --acc:#5cc2b0; --tx:#7aa5e8; --rx:#6fcf9f; --warn:#d9a94a; --err:#e0707a;
+  --r:10px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --logo:#eef1f6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-text-size-adjust:100%}
+body{min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+
+/* ---------- topo ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;color:var(--logo)}
+.brand .mark{width:32px;height:32px;flex:none}
+.brand .word{height:14px;width:auto;aspect-ratio:1180/250;display:none}
+.brand .sep{width:1px;height:18px;background:var(--line2);display:none}
+.brand .prod{font-weight:600;color:var(--txt);white-space:nowrap}
+.brand .prod small{display:block;font-weight:500;font-size:11px;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+@media(min-width:560px){.brand .word,.brand .sep{display:block}.brand .prod small{display:none}}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--s1);font-size:13px;color:var(--mut);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.chip.on{color:var(--txt)}
+.chip.on i{background:var(--acc)}
+.chip.demo i{background:var(--warn)}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px max(16px,env(safe-area-inset-left)) 90px;max-width:1500px;margin:0 auto}
+@media(min-width:1040px){.app{grid-template-columns:minmax(0,1fr) 420px;padding-bottom:24px;align-items:start}}
+.col{display:grid;gap:16px;min-width:0}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card h3{margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+
+/* ---------- controles ---------- */
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{white-space:nowrap;appearance:none;border:1px solid var(--line2);background:var(--s2);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:550;min-height:40px}
+.btn:hover:not(:disabled){border-color:var(--mut)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.pri{background:var(--acc);color:#0a1613;border-color:var(--acc)}
+.btn.pri:hover:not(:disabled){border-color:var(--txt)}
+.btn.warn{border-color:#5a4a26;color:var(--warn)}
+.btn.sm{padding:4px 10px;min-height:30px;font-size:12.5px;border-radius:7px}
+.btn.ghost{background:transparent}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+.field{display:grid;gap:5px;font-size:12px;color:var(--mut)}
+.field input,.field select,.inp{min-width:0;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;font-size:14px;color:var(--txt);min-height:40px;width:100%;outline:none}
+.field input:focus,.field select:focus,.inp:focus{border-color:var(--acc)}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--mut);font-weight:550}
+.seg button.on{background:var(--s3);color:var(--txt)}
+.hint{font-size:12.5px;color:var(--dim);line-height:1.5;margin:10px 0 0}
+.hint b{color:var(--mut);font-weight:600}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);min-height:40px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+
+/* ---------- abas ---------- */
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px;background:var(--s1);border:1px solid var(--line);border-radius:10px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:transparent;color:var(--mut);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:550;font-size:14px;white-space:nowrap}
+.tabs button.on{background:var(--s3);color:var(--txt)}
+.tab{display:none;gap:16px}.tab.on{display:grid}
+
+/* ---------- valores ---------- */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
+.big{font-size:42px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;font-weight:500;color:var(--mut);margin-left:6px;letter-spacing:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line2);color:var(--mut);text-transform:none;letter-spacing:0}
+.badge.acc{color:var(--acc);border-color:#2d5a52}
+.badge.warn{color:var(--warn);border-color:#5a4a26}
+.band{position:relative;height:6px;border-radius:99px;background:var(--s3);margin:20px 0 6px}
+.band .gap{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--line2)}
+.band .pin{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid var(--s1);transform:translate(-50%,-50%)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.meter{display:grid;grid-template-columns:44px 1fr 74px;gap:10px;align-items:center;font-size:13px;margin:10px 0}
+.meter .bar{height:6px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter .bar i{display:block;height:100%;width:0;background:var(--acc)}
+.meter span:first-child{color:var(--mut)}.meter span:last-child{text-align:right}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.tri div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 4px}
+.tri small{display:block;color:var(--dim);font-size:11px;margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
+.tri b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- rota / gráficos ---------- */
+.graph{background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.graph svg{display:block;width:100%;min-width:440px;height:auto;max-height:420px}
+.graph .edge{stroke:var(--line2);stroke-width:2;fill:none}
+.graph .edge.cur{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.graph .node circle{fill:var(--s3);stroke:var(--line2);stroke-width:2}
+.graph .node.cur circle{stroke:var(--acc)}
+.graph .node.root circle{fill:var(--acc);stroke:var(--acc)}
+.graph text{fill:var(--txt);font-size:13px;text-anchor:middle;font-family:var(--sans);font-weight:600}
+.graph .node.root text{fill:#0a1613}
+.graph .lbl,.graph .node.root .lbl{fill:var(--dim);font-size:11px;font-weight:500}
+.plot{background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.plot svg{display:block;width:100%;height:auto}
+.plot .grid-l{stroke:var(--line);stroke-width:1}
+.plot .ax{fill:var(--dim);font-size:11px;font-family:var(--sans)}
+.plot .l1{stroke:var(--acc);stroke-width:2;fill:none}
+.plot .l2{stroke:var(--tx);stroke-width:2;fill:none}
+.empty{padding:36px 16px;text-align:center;color:var(--dim);font-size:14px;line-height:1.5}
+.trace{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--line);color:var(--mut)}
+.trace:first-child{border-top:0}.trace b{color:var(--txt)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto}
+.det{margin-top:10px;font-size:13px;color:var(--mut)}
+.det summary{cursor:pointer;color:var(--mut);font-weight:550}
+.det ol{padding-left:20px;line-height:1.65;margin:8px 0 0}
+.det b{color:var(--txt);font-weight:600}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stat div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.stat small{display:block;color:var(--dim);font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.stat b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- painel serial / eventos ---------- */
+.log{display:flex;flex-direction:column;min-height:0;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.log header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.log .body{flex:1;min-height:0;overflow:auto;padding:6px 0;font:12.5px/1.5 var(--mono)}
+.ln{display:grid;grid-template-columns:62px 30px 1fr;gap:8px;padding:4px 14px;align-items:start}
+.ln:hover{background:var(--s2)}
+.ln .t{color:var(--dim)}.ln .d{font-weight:700}.ln .h{word-break:break-word;color:var(--txt)}.ln .n{display:block;color:var(--dim);font-family:var(--sans);font-size:12px}
+.ln.tx .d{color:var(--tx)}.ln.rx .d{color:var(--rx)}.ln.err .d,.ln.err .h{color:var(--err)}.ln.sys .d,.ln.sys .h{color:var(--mut)}
+.ev{margin:8px 12px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--mut);border-radius:8px;font-family:var(--sans)}
+.ev.k-reset{border-left-color:var(--warn)}.ev.k-periodic{border-left-color:var(--acc)}.ev.k-loss{border-left-color:var(--err)}.ev.k-gpio{border-left-color:var(--tx)}
+.ev .evh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ev .evt{font-weight:600;font-size:14px}.ev .t{margin-left:auto;color:var(--dim);font:12px var(--mono)}
+.ev .evd{margin-top:4px;font-size:13px;color:var(--mut);word-break:break-word}
+.ev .evx{margin-top:4px;font:11.5px var(--mono);color:var(--dim);word-break:break-all}
+.log .hd{display:none}
+@media(min-width:1040px){.log{position:sticky;top:72px;height:calc(100vh - 96px)}}
+@media(max-width:1039px){
+  .log{position:fixed;left:0;right:0;bottom:0;z-index:30;border-radius:14px 14px 0 0;height:56px;transition:height .2s;padding-bottom:env(safe-area-inset-bottom)}
+  .log.open{height:min(62vh,560px)}
+  .log .hd{display:inline-flex}
+  .log header{cursor:pointer;min-height:56px}
+}
+.toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,16px);background:var(--s3);border:1px solid var(--line2);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:92vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:#6a3a40;color:var(--err)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logo-mark" viewBox="42 24 552 552" fill="currentColor"><path d="M590.1,298.2 c0,63.9-22.08,122.63-59.03,168.99c-4.75-14.7-17-26.02-32.24-29.43c29.92-38.55,47.73-86.97,47.73-139.57 c0-72.5-33.86-137.08-86.64-178.8L326.54,495.31c-0.93,2.62-4.61,2.65-5.58,0.05L179.11,118.23 C125.49,159.9,90.99,225.04,90.99,298.2c0,125.82,101.98,227.81,227.79,227.81c46.97,0,90.63-14.22,126.89-38.6 c2.4,15.59,12.94,28.49,27.16,34.18c-43.76,30.25-96.83,47.96-154.05,47.96c-149.86,0-271.33-121.49-271.33-271.35 c0-91.97,45.75-173.25,115.74-222.31l-16.53-43.98c27.4-5.79,45.48,7.65,56.19,20.9c8.75,10.8,12.59,21.49,12.59,21.49 l6.33,17.74L322.25,374.1c0.36,1.04,1.85,1,2.16-0.06l42.93-144.21l-61.85-0.09c-8,0-15.13-5.03-17.81-12.59l-14.05-39.73 l107.99-0.5c0,0,25.45-76.32,25.76-77.2c1.14-3.47,2.35-6.74,3.63-9.88c6.74-16.62,14.98-28.54,23.58-37.11 c26.47-26.36,56.3-20.63,56.3-20.63l-15.72,44.33C544.68,125.59,590.1,206.59,590.1,298.2z"/><path d="M516.31,480.71 c0,14.99-12.13,27.14-27.14,27.14c-14.98,0-27.14-12.15-27.14-27.14c0-14.99,12.16-27.14,27.14-27.14 C504.17,453.58,516.31,465.73,516.31,480.71z"/></symbol><symbol id="logo-word" viewBox="688 196 1182 250" fill="currentColor"><path d="M865.23,435.17h-51.55l-20.95-58.21h-75.5l-20.95,58.21h-51.22L734.18,203h41.24L865.23,435.17z M777.42,335.38 l-22.62-62.2l-22.29,62.2H777.42z"/><path d="M1034.19,435.17H888.51V203h47.23v186.26h98.45V435.17z"/><path d="M1119.33,435.17h-47.56V203h47.56V435.17z"/><path d="M1340.18,394.92c-25.61,30.27-42.57,43.24-83.15,43.24c-68.85,0-101.11-56.54-101.11-119.07 c0-62.86,31.6-119.07,100.78-119.07c36.59,0,58.87,12.64,81.82,40.25l-33.59,32.93c-13.64-15.3-26.28-26.28-48.23-26.28 c-39.91,0-52.22,38.92-52.22,72.18c0,33.26,12.31,72.18,52.22,72.18c22.62,0,36.25-11.97,49.89-28.94L1340.18,394.92z"/><path d="M1418.34,435.17h-47.56V203h47.56V435.17z"/><path d="M1635.53,435.17h-38.25l-84.82-132.38v132.38h-47.56V203h38.58l84.48,132.38V203h47.56V435.17z"/><path d="M1769.23,437.83c-70.18,0-97.12-56.88-97.12-118.74c0-61.87,26.94-118.74,97.12-118.74s97.12,56.88,97.12,118.74 C1866.35,380.95,1839.41,437.83,1769.23,437.83z M1769.23,247.24c-41.91,0-49.23,38.25-49.23,71.84c0,33.59,7.32,71.84,49.23,71.84 s49.23-38.25,49.23-71.84C1818.46,285.49,1811.47,247.24,1769.23,247.24z"/></symbol></defs></svg>
+
+<header class="top">
+  <div class="brand">
+    <svg class="mark" aria-label="Alicino"><use href="#logo-mark"/></svg>
+    <svg class="word" viewBox="0 0 1180 250" aria-hidden="true"><use href="#logo-word"/></svg>
+    <span class="sep"></span>
+    <span class="prod">Bancada RD42C<small>Alicino</small></span>
+  </div>
+  <div class="chip" id="chip"><i></i><span id="chipTxt">Desconectado</span></div>
+</header>
+
+<main class="app">
+  <div class="col">
+
+    <section class="card" id="connCard">
+      <h3>Conexão <span id="transpInfo" class="badge" style="text-transform:none;letter-spacing:0">–</span></h3>
+      <div class="grid g3" style="align-items:end">
+        <label class="field">Baud
+          <select id="baud"><option>9600</option><option>38400</option><option>57600</option><option>115200</option></select>
+        </label>
+        <div class="field">Alvo
+          <div class="row">
+            <div class="seg" id="segAlvo"><button data-v="local" class="on">Local</button><button data-v="remoto">Remoto</button></div>
+            <input class="inp num" id="alvoId" type="number" min="0" max="2047" value="1" style="width:92px;display:none" aria-label="ID do rádio remoto">
+          </div>
+        </div>
+        <div class="row" id="connBtns">
+          <button class="btn pri" id="bSerial">Web Serial</button>
+          <button class="btn" id="bUsb">WebUSB</button>
+          <button class="btn ghost" id="bDemo">Demonstração</button>
+          <button class="btn warn" id="bOff" style="display:none">Desconectar</button>
+        </div>
+      </div>
+      <p class="hint" id="connHint"><b>Web Serial</b> no computador (Chrome/Edge). <b>WebUSB</b> no Android, com CH340 ou CP210x. Em <b>Remoto</b>, os comandos vão ao nó pela malha; só o rádio root consegue.</p>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button data-t="modulo" class="on">Módulo</button>
+      <button data-t="modulacao">Modulação</button>
+      <button data-t="enlace">Enlace</button>
+      <button data-t="rota">Rota</button>
+      <button data-t="analise">Análise</button>
+      <button data-t="terminal">Terminal</button>
+    </nav>
+
+    <!-- ===== MÓDULO ===== -->
+    <section class="tab on" id="t-modulo">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Identidade <button class="btn sm" data-act="readCfg">Ler</button></h3>
+          <dl class="kv">
+            <dt>ID de rede</dt><dd id="cId">–</dd>
+            <dt>Unique ID</dt><dd id="cUid" class="mono">–</dd>
+            <dt>Firmware</dt><dd id="cFw">–</dd>
+            <dt>Banco de memória</dt><dd id="cBank">–</dd>
+            <dt>Baud da serial</dt><dd id="cBaud">–</dd>
+            <dt>Teste periódico</dt><dd id="cPer">–</dd>
+            <dt>Teste na serial (root)</dt><dd id="cMaskS">–</dd>
+            <dt>Auto-resposta CMD 2 a 10</dt><dd id="cMaskA">–</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Canal de RF <span class="badge" id="chBadge">–</span></h3>
+          <div class="big" id="chNum">–</div>
+          <div style="margin-top:8px"><span class="num" id="chFreq" style="font-size:20px;font-weight:600">–</span>
+            <span id="chSub" style="color:var(--mut);font-size:13px;margin-left:8px"></span></div>
+          <div class="band"><i class="gap" style="left:calc((915.25 - 902) / 26 * 100%)"></i><i class="pin" id="chPin" style="left:0"></i></div>
+          <div class="scale"><span>902</span><span>915</span><span>928 MHz</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Alterar</h3>
+        <div class="grid g2">
+          <div>
+            <label class="field">Canal (0–66), vale até reiniciar
+              <div class="row" style="flex-wrap:nowrap"><input id="inCanal" class="num" type="number" min="0" max="66" placeholder="0–66"><button class="btn" data-act="setCanal">Aplicar (D9)</button></div>
+            </label>
+            <p class="hint">Comando 0xD9: troca o canal na hora, mas ao reiniciar o módulo volta ao canal da senha.</p>
+          </div>
+          <div>
+            <label class="field">Senha (até 9 dígitos)
+              <div class="row" style="flex-wrap:nowrap"><input id="inSenha" class="num" type="number" min="0" max="999999999" placeholder="12345678"><button class="btn warn" data-act="setSenha">Gravar (CD)</button></div>
+            </label>
+            <p class="hint" id="senhaHint">O canal da senha é <span class="mono">senha mod 67</span>. Só é aceita pela serial local. Em outros rádios, a senha precisa ser igual para conversarem.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MODULAÇÃO ===== -->
+    <section class="tab" id="t-modulacao">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Parâmetros de rádio (D6) <span class="row"><span class="badge" id="mBadge">–</span><button class="btn sm" data-act="readLora">Ler</button></span></h3>
+          <div class="grid" style="grid-template-columns:1fr 1fr">
+            <label class="field">Modulação
+              <select id="mMod"><option value="">–</option><option value="lora">LoRa</option><option value="fsk">FSK</option></select></label>
+            <label class="field">Potência (dBm)
+              <input id="mPot" class="num" type="number" min="0" max="20" placeholder="0–20"></label>
+            <label class="field" id="fBw">Bandwidth
+              <select id="mBw"><option value="">–</option><option value="0">125 kHz</option><option value="1">250 kHz</option><option value="2">500 kHz</option></select></label>
+            <label class="field" id="fSf">Spreading Factor
+              <select id="mSf"><option value="">–</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+            <label class="field" id="fCr">Coding Rate
+              <select id="mCr"><option value="">–</option><option value="1">4/5</option><option value="2">4/6</option><option value="3">4/7</option><option value="4">4/8</option></select></label>
+            <div class="field">Taxa estimada<div class="num" id="mRate" style="font-size:20px;font-weight:600;color:var(--txt);padding-top:6px">–</div></div>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn warn" data-act="writeLora">Gravar</button></div>
+          <p class="hint">Todos os nós da rede precisam usar a mesma modulação. Mudar só um deles o isola. Em FSK, o manual não descreve o campo de bandwidth, então ele aparece como valor bruto.</p>
+        </div>
+        <div class="card">
+          <h3>Classe de operação (C1) <button class="btn sm" data-act="readClass">Ler</button></h3>
+          <div class="grid" style="grid-template-columns:1fr 1fr">
+            <label class="field">Classe<select id="clClasse"><option value="">–</option><option value="0">A</option><option value="2">C</option></select></label>
+            <label class="field">Janela (Classe A)<select id="clJan"><option value="">–</option><option value="0">5 s</option><option value="1">10 s</option><option value="2">15 s</option></select></label>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn warn" data-act="writeClass">Gravar</button></div>
+          <p class="hint">Classe A economiza energia e só recebe numa janela após transmitir. Classe C fica sempre ouvindo.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ENLACE ===== -->
+    <section class="tab" id="t-enlace">
+      <div class="row"><button class="btn pri" data-act="readAll">Atualizar tudo</button></div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Ruído no canal (D8) <button class="btn sm" data-act="readNoise">Ler</button></h3>
+          <div class="meter"><span>mín</span><div class="bar"><i id="nMinB"></i></div><span class="num" id="nMin">–</span></div>
+          <div class="meter"><span>méd</span><div class="bar"><i id="nAvgB"></i></div><span class="num" id="nAvg">–</span></div>
+          <div class="meter"><span>máx</span><div class="bar"><i id="nMaxB"></i></div><span class="num" id="nMax">–</span></div>
+          <p class="hint">Quanto mais negativo, mais silencioso o canal. Acima de cerca de −100 dBm já vale desconfiar de interferência.</p>
+        </div>
+        <div class="card">
+          <h3>Qualidade do último salto (D5) <button class="btn sm" data-act="readRssi">Ler</button></h3>
+          <div class="tri">
+            <div><small>RSSI ida</small><b id="rIda">–</b></div>
+            <div><small>RSSI volta</small><b id="rVolta">–</b></div>
+            <div><small>Gateway</small><b id="rGw">–</b></div>
+            <div><small>SNR ida</small><b id="sIda">–</b></div>
+            <div><small>SNR volta</small><b id="sVolta">–</b></div>
+          </div>
+          <p class="hint">Mede só o último trecho, entre o destino e o rádio que fala direto com ele.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Diagnóstico (E7) <button class="btn sm" data-act="readDiag">Ler</button></h3>
+        <div class="grid g2">
+          <div><div style="color:var(--mut);font-size:13px;margin-bottom:8px">Temperatura</div>
+            <div class="tri"><div><small>mín</small><b id="tMin">–</b></div><div><small>atual</small><b id="tCur">–</b></div><div><small>máx</small><b id="tMax">–</b></div></div></div>
+          <div><div style="color:var(--mut);font-size:13px;margin-bottom:8px">Tensão</div>
+            <div class="tri"><div><small>mín</small><b id="vMin">–</b></div><div><small>atual</small><b id="vCur">–</b></div><div><small>máx</small><b id="vMax">–</b></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ROTA ===== -->
+    <section class="tab" id="t-rota">
+      <div class="card">
+        <h3>Trace route (D2)
+          <span class="row"><button class="btn sm ghost" data-act="clearGraph">Limpar</button><button class="btn sm pri" data-act="trace">Traçar rota</button></span></h3>
+        <div class="graph" id="graph"><div class="empty">Escolha <b>Remoto</b>, informe o ID do nó e trace a rota. Cada rota nova entra no mapa.</div></div>
+        <div id="traces" style="margin-top:12px"></div>
+        <p class="hint">A resposta traz os IDs dos rádios usados entre o root e o destino. O root é desenhado à esquerda.</p>
+      </div>
+    </section>
+
+    <!-- ===== ANÁLISE ===== -->
+    <section class="tab" id="t-analise">
+      <div class="card">
+        <h3>Ruído do rádio conectado <span class="badge" id="anBadge">parado</span></h3>
+        <div class="grid g3" style="align-items:end">
+          <label class="field">Rótulo do ponto<input id="anLabel" placeholder="ex.: poste 3" autocomplete="off"></label>
+          <label class="field">Intervalo
+            <select id="anInt"><option value="1">1 s</option><option value="2">2 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+          <label class="field">Posição manual (opcional)<input id="anPos" placeholder="lat, lon" autocomplete="off" inputmode="decimal"></label>
+        </div>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" id="anLink"> Medir também o enlace até o nó do alvo (D5)</label>
+        <div class="row" style="margin-top:8px">
+          <button class="btn pri" id="bAnOnce">Medir agora</button>
+          <button class="btn" id="bAnAuto">Iniciar medição contínua</button>
+          <button class="btn" id="bGps">Ativar GPS</button>
+          <button class="btn" id="bGpx">Importar trilha GPX</button>
+          <input type="file" id="fGpx" accept=".gpx,.xml,application/gpx+xml" style="display:none">
+        </div>
+        <p class="hint" id="anGps">GPS desligado.</p>
+        <details class="det"><summary>O GPS não funciona?</summary>
+          <ol>
+            <li>A página precisa estar em <b>https</b>. Aberta como arquivo no celular, o navegador não libera a localização.</li>
+            <li>Toque no cadeado ao lado do endereço, depois em <b>Permissões</b> (ou Configurações do site) e em <b>Localização</b>, e escolha Permitir. Se ficou bloqueada, é ali que se desbloqueia.</li>
+            <li>No Android: Configurações, Apps, Chrome, Permissões, Localização. Permita e deixe a <b>localização precisa</b> ligada.</li>
+            <li>Confirme que a Localização do aparelho está ligada e, de preferência, esteja a céu aberto.</li>
+            <li>Se a página estiver aberta como <b>arquivo</b> e o Chrome bloquear mesmo assim, grave a trilha com um app de GPS (formato GPX) e use <b>Importar trilha GPX</b>: as posições são encaixadas pelo horário de cada medição.</li>
+            <li>Toque em <b>Ativar GPS</b> de novo. O pedido de permissão só aparece depois desse toque.</li>
+          </ol>
+          Sem GPS, cole a coordenada no campo de posição manual (por exemplo, copiada do Google Maps). Ela é gravada com a fonte "manual".
+        </details>
+        <p class="hint">Mede o <b>ruído (D8) do rádio ligado ao aparelho</b>, no canal em que ele está agora, e grava com a posição. O enlace até outro nó (D5) é opcional, porque os nós nem sempre respondem.</p>
+      </div>
+      <div class="stat">
+        <div><small>Ruído mín</small><b id="anN0">–</b></div>
+        <div><small>Ruído méd</small><b id="anN1">–</b></div>
+        <div><small>Ruído máx</small><b id="anN2">–</b></div>
+        <div><small>Amostras</small><b id="anN">0</b></div>
+        <div><small>Falhas</small><b id="anFail">0</b></div>
+        <div><small>RSSI ida</small><b id="anRi">–</b></div>
+        <div><small>SNR ida</small><b id="anSi">–</b></div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Ruído no tempo</h3><div class="plot" id="anChart"></div>
+          <div class="legend"><span><i style="background:var(--tx)"></i>máx</span><span><i style="background:var(--acc)"></i>méd</span><span><i style="background:var(--mut)"></i>mín</span><span><i style="background:var(--err)"></i>sem resposta</span></div></div>
+        <div class="card"><h3>Mapa dos pontos</h3><div class="plot" id="anMap"></div>
+          <div class="legend"><span><i style="background:var(--rx)"></i>calmo, ≤ −105 dBm</span><span><i style="background:var(--warn)"></i>−105 a −95</span><span><i style="background:var(--err)"></i>ruidoso, &gt; −95</span><span><i style="background:none;border:2px solid var(--mut);width:6px;height:6px"></i>sem resposta</span></div>
+          <p class="hint" style="margin-top:6px">Cor pelo ruído médio.</p></div>
+      </div>
+      <div class="card">
+        <h3>Últimas medições <span class="row"><button class="btn sm ghost" id="bAnClear">Limpar</button><button class="btn sm pri" id="bAnCsv">Baixar CSV</button></span></h3>
+        <div class="tw" id="anRows"></div>
+        <p class="hint">Os dados ficam guardados neste navegador até você limpar. Baixe o CSV ao fim de cada saída. Colunas: horário UTC, posição, precisão e fonte (gps, trilha, manual ou simulada), rótulo, ruído mín/méd/máx, enlace até o nó (se medido), canal, frequência nominal e parâmetros de rádio.</p>
+      </div>
+    </section>
+
+    <!-- ===== TERMINAL ===== -->
+    <section class="tab" id="t-terminal">
+      <div class="card">
+        <h3>Enviar HEX</h3>
+        <div class="row" style="flex-wrap:nowrap">
+          <input id="hexIn" class="inp mono" value="00 00 E2 00" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Bytes em HEX">
+          <button class="btn pri" id="bHex">Enviar</button>
+        </div>
+        <label class="row" style="margin-top:10px;font-size:13px;color:var(--mut)"><input type="checkbox" id="autoCrc" checked style="width:18px;height:18px;accent-color:var(--acc)"> Calcular e acrescentar o CRC</label>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sm" data-q="00 00 E2 00">Leitura local</button>
+          <button class="btn sm" data-q="00 00 D6 00 01 00">LoRa</button>
+          <button class="btn sm" data-q="00 00 E7 00">Diagnóstico</button>
+          <button class="btn sm" data-q="00 00 D8 00">Ruído</button>
+          <button class="btn sm" data-q="00 00 D2 00">Rota</button>
+        </div>
+        <p class="hint">Formato: <span class="mono">ID(LSB) ID(MSB) CMD payload</span>. O CRC16 (init 0xC181, poly 0xA001) vem depois, em little-endian.</p>
+      </div>
+    </section>
+  </div>
+
+  <aside class="log" id="logPanel">
+    <header id="logHead">
+      <div class="seg" id="logTabs">
+        <button data-l="serial" class="on">Serial <span class="num" id="logCount">0</span></button>
+        <button data-l="eventos">Eventos <span class="num" id="evCount">0</span></button>
+      </div>
+      <div class="row">
+        <button class="btn sm ghost" id="bClr">Limpar</button>
+        <button class="btn sm ghost" id="bSave">Baixar</button>
+        <span class="hd" style="color:var(--mut);font-size:18px;padding:0 4px" id="chev">⌃</span>
+      </div>
+    </header>
+    <div class="body" id="logBody"></div>
+    <div class="body" id="evBody" style="display:none"></div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, '0')).join(' ').toUpperCase();
+const h4 = n => (n ?? 0).toString(16).padStart(4, '0');
+const s8 = b => b > 127 ? b - 256 : b;
+const BAUDS = [9600, 38400, 57600, 115200], BWS = [125, 250, 500];
+
+function crc16(d) {
+  let c = 0xC181;
+  for (const b of d) { c ^= b; for (let i = 0; i < 8; i++) c = (c & 1) ? (c >> 1) ^ 0xA001 : c >> 1; }
+  return [c & 255, c >> 8];
+}
+const frame = (id, cmd, p = []) => { const b = [id & 255, id >> 8, cmd, ...p]; return Uint8Array.from([...b, ...crc16(b)]); };
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 3200);
+}
+
+/* ---------- log ---------- */
+let logLines = [];
+function addLog(kind, text, note) {
+  const now = new Date();
+  const ts = now.toLocaleTimeString('pt-BR', { hour12: false });
+  const label = { tx: 'TX', rx: 'RX', err: '!', sys: '·', ev: 'EV' }[kind];
+  logLines.push(`${ts} ${label} ${text}${note ? '  // ' + note : ''}`);
+  const el = document.createElement('div'); el.className = 'ln ' + kind;
+  el.innerHTML = `<span class="t">${ts}</span><span class="d">${label}</span><span class="h"></span>`;
+  const h = el.querySelector('.h'); h.textContent = text;
+  if (note) { const n = document.createElement('span'); n.className = 'n'; n.textContent = note; h.appendChild(n); }
+  const body = $('#logBody'); body.appendChild(el); body.scrollTop = body.scrollHeight;
+  $('#logCount').textContent = logLines.length;
+}
+const EMPTY_EV = '<div class="empty">Sem eventos ainda.<br>Aqui aparecem só os pacotes que o módulo entrega sem ter sido pedidos: testes periódicos, resets, perda de comunicação e comandos de aplicação dos nós.<br><br>Para o root repassar o teste periódico à serial, o bit 0 da máscara do 0xCA precisa estar ligado.</div>';
+let evN = 0, evLines = [], logTab = 'serial';
+$('#evBody').innerHTML = EMPTY_EV;
+function setLogTab(t) {
+  logTab = t; $$('#logTabs button').forEach(b => b.classList.toggle('on', b.dataset.l === t));
+  $('#logBody').style.display = t === 'serial' ? '' : 'none'; $('#evBody').style.display = t === 'eventos' ? '' : 'none';
+}
+$$('#logTabs button').forEach(b => b.onclick = e => {
+  e.stopPropagation(); setLogTab(b.dataset.l);
+  if (matchMedia('(max-width:1039px)').matches) $('#logPanel').classList.add('open');
+});
+$('#bClr').onclick = e => {
+  e.stopPropagation();
+  if (logTab === 'serial') { $('#logBody').innerHTML = ''; logLines = []; $('#logCount').textContent = 0; }
+  else { $('#evBody').innerHTML = EMPTY_EV; evLines = []; evN = 0; $('#evCount').textContent = 0; }
+};
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#bSave').onclick = e => {
+  e.stopPropagation();
+  if (logTab === 'serial') download('rd42c-serial.txt', logLines.join('\n'));
+  else download('rd42c-eventos.txt', evLines.join('\n'));
+};
+$('#logHead').onclick = () => { if (matchMedia('(max-width:1039px)').matches) $('#logPanel').classList.toggle('open'); };
+
+function decodeEvent(f) {
+  const id = f[0] | f[1] << 8, cmd = f[2], L = f.length;
+  const v = x => (x / 10).toFixed(1).replace('.', ',') + ' V';
+  const hx = n => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
+  if (cmd === 0x01 && L === 14 && f[3] === 0)
+    return { k: 'reset', t: 'Reset do rádio', id, d: `${v(f[4])} · ${s8(f[5])} °C · seq ${f[7]} · UID ${[...f.slice(8, 12)].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase()}` };
+  if (cmd === 0x01 && L >= 16) {
+    const nm = { 1: ['periodic', 'Teste periódico'], 2: ['loss', 'Perda de comunicação'], 4: ['gpio', 'Interrupção de GPIO'] }[f[3]] || ['other', 'Teste periódico (tipo ' + hx(f[3]) + ')'];
+    const adc = (h, l) => { const x = h << 8 | l; return x === 0x8000 ? null : x; };
+    const a1 = adc(f[10], f[11]), a2 = adc(f[12], f[13]);
+    let d = `${v(f[4])} · ${s8(f[5])} °C · seq ${f[7]} · GPIO entradas ${hx(f[8])}, estado ${hx(f[9])}`;
+    if (a1 !== null) d += ` · ADC1 ${a1}`; if (a2 !== null) d += ` · ADC2 ${a2}`;
+    return { k: nm[0], t: nm[1], id, d };
+  }
+  if (cmd >= 2 && cmd <= 0x7F) {
+    const p = [...f.slice(3, L - 2)], txt = p.length && p.every(b => b >= 32 && b < 127) ? ' · "' + String.fromCharCode(...p) + '"' : '';
+    return { k: 'app', t: 'Comando de aplicação ' + hx(cmd), id, d: `${p.length} bytes: ${hex(p)}${txt}` };
+  }
+  return { k: 'other', t: 'Comando ' + hx(cmd), id, d: hex(f.slice(3, L - 2)) };
+}
+function addEvent(f) {
+  const d = decodeEvent(f), ts = new Date().toLocaleTimeString('pt-BR', { hour12: false });
+  if (!evN) $('#evBody').innerHTML = '';
+  evN++; $('#evCount').textContent = evN;
+  evLines.push(`${ts} ${d.t} ID ${d.id} ${d.d} | ${hex(f)}`);
+  const el = document.createElement('div'); el.className = 'ev k-' + d.k;
+  el.innerHTML = '<div class="evh"><span class="evt"></span><span class="badge"></span><span class="t"></span></div><div class="evd"></div><div class="evx"></div>';
+  el.querySelector('.evt').textContent = d.t; el.querySelector('.badge').textContent = 'ID ' + d.id;
+  el.querySelector('.t').textContent = ts; el.querySelector('.evd').textContent = d.d; el.querySelector('.evx').textContent = hex(f);
+  const b = $('#evBody'); b.appendChild(el); b.scrollTop = b.scrollHeight;
+  if (logTab !== 'eventos') toast('Evento: ' + d.t + ' · ID ' + d.id);
+}
+const isEventCmd = c => c === 1 || (c >= 2 && c <= 0x7F);
+function extractEvents(raw) {
+  let buf = raw;
+  for (;;) { const f = findFrame(buf, isEventCmd); if (!f) break; addEvent(f.frame); buf = buf.slice(f.end); }
+}
+
+/* ---------- transporte ---------- */
+let link = null, rxBuf = [], rxRaw = [], rawTimer = null, waiter = null, queue = Promise.resolve();
+let localId = 0, demo = false;
+
+function onData(u8) {
+  rxBuf.push(...u8); rxRaw.push(...u8);
+  clearTimeout(rawTimer); rawTimer = setTimeout(flushRaw, 110);
+  if (waiter) tryWait();
+}
+function flushRaw() {
+  if (!rxRaw.length) return;
+  const raw = rxRaw.splice(0);
+  const f = findFrame(raw, null);
+  const note = f ? `frame válido, cmd 0x${f.frame[2].toString(16).toUpperCase().padStart(2, '0')}` + (f.start ? `, ${f.start} bytes antes` : '')
+                 : (waiter ? '' : 'sem frame válido (CRC não fecha)');
+  addLog('rx', hex(raw), note);
+  extractEvents(raw);
+}
+function findFrame(buf, cmd) {
+  const ok = cmd === null ? () => true : typeof cmd === 'function' ? cmd : c => c === cmd;
+  for (let i = 0; i + 6 <= buf.length; i++) {
+    if (!ok(buf[i + 2])) continue;
+    const maxL = Math.min(buf.length - i, 80);
+    for (let L = 6; L <= maxL; L++) {
+      const c = crc16(buf.slice(i, i + L - 2));
+      if (c[0] === buf[i + L - 2] && c[1] === buf[i + L - 1]) return { start: i, end: i + L, frame: buf.slice(i, i + L) };
+    }
+  }
+  return null;
+}
+function tryWait() {
+  const f = findFrame(rxBuf, waiter.cmd);
+  if (f) { rxBuf.splice(0, f.end); const w = waiter; waiter = null; clearTimeout(w.t); w.resolve(f.frame); }
+}
+function waitFrame(cmd, ms) {
+  return new Promise(resolve => {
+    waiter = { cmd, resolve, t: setTimeout(() => { waiter = null; resolve(null); }, ms) };
+    tryWait();
+  });
+}
+async function send(u8, note) {
+  if (!link) throw new Error('desconectado');
+  addLog('tx', hex(u8), note); await link.write(u8);
+}
+function request(u8, cmd, note, { timeout = 1500, retries = 2 } = {}) {
+  queue = queue.then(async () => {
+    if (!link) { toast('Conecte um módulo primeiro', true); return null; }
+    try {
+      for (let a = 0; a <= retries; a++) {
+        rxBuf.length = 0;
+        await send(u8, a ? `nova tentativa ${a}` : note);
+        const r = await waitFrame(cmd, timeout);
+        if (r) { flushRaw(); return r; }
+      }
+      flushRaw(); addLog('err', 'sem resposta'); toast('Sem resposta do módulo', true); return null;
+    } catch (e) { addLog('err', String(e)); return null; }
+  });
+  return queue;
+}
+
+function setConn(state, label) {
+  const chip = $('#chip'); chip.className = 'chip' + (state ? ' on' : '') + (demo ? ' demo' : '');
+  $('#chipTxt').textContent = label;
+  $('#bSerial').style.display = $('#bUsb').style.display = $('#bDemo').style.display = state ? 'none' : '';
+  $('#bOff').style.display = state ? '' : 'none';
+  $('#transpInfo').textContent = state ? label : '–';
+}
+async function connected(l, label) {
+  link = l; rxBuf.length = 0; rxRaw.length = 0; AN.cfg = {}; AN.cfgTried = false;
+  setConn(true, label);
+  await sleep(demo ? 50 : 250);           // descarta lixo de inicialização do chip USB
+  rxBuf.length = 0; rxRaw.length = 0;
+  await readCfg();
+}
+async function disconnect() {
+  try { await link?.close(); } catch (e) { addLog('err', String(e)); }
+  link = null; demo = false; waiter = null; AN.running = false; releaseWake(); updAuto(); setConn(false, 'Desconectado'); addLog('sys', 'desconectado');
+}
+$('#bOff').onclick = disconnect;
+
+$('#bSerial').onclick = async () => {
+  if (!('serial' in navigator)) return toast('Este navegador não tem Web Serial. Use WebUSB ou Chrome no PC.', true);
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: +$('#baud').value });
+    const w = port.writable.getWriter(), r = port.readable.getReader();
+    (async () => {
+      try { for (;;) { const { value, done } = await r.read(); if (done) break; if (value) onData(value); } }
+      catch (e) { addLog('err', 'leitura: ' + e); } finally { r.releaseLock(); }
+    })();
+    const i = port.getInfo ? port.getInfo() : {};
+    await connected({ write: u => w.write(u), close: async () => { await r.cancel(); w.releaseLock(); await port.close(); } },
+      'Serial ' + $('#baud').value);
+  } catch (e) { addLog('err', 'Web Serial: ' + e); toast('Não foi possível abrir a porta', true); }
+};
+
+$('#bUsb').onclick = async () => {
+  if (!('usb' in navigator)) return toast('Este navegador não tem WebUSB', true);
+  try {
+    const dev = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x1a86 }, { vendorId: 0x10c4 }] });
+    const cp = dev.vendorId === 0x10c4, baud = +$('#baud').value;
+    addLog('sys', `USB ${h4(dev.vendorId)}:${h4(dev.productId)} ${cp ? 'CP210x' : 'CH340'}`);
+    await dev.open(); if (dev.configuration === null) await dev.selectConfiguration(1);
+    await dev.claimInterface(0);
+    const alt = dev.configuration.interfaces[0].alternates[0];
+    const epIn = alt.endpoints.find(e => e.direction === 'in' && e.type === 'bulk');
+    const epOut = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+    if (cp) {
+      const ctl = (request, value, data) => dev.controlTransferOut({ requestType: 'vendor', recipient: 'interface', request, value, index: 0 }, data);
+      await ctl(0x00, 1); const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, baud, true);
+      await ctl(0x1E, 0, b); await ctl(0x03, 0x0800); await ctl(0x07, 0x0303);
+    } else {
+      const out = (request, value, index) => dev.controlTransferOut({ requestType: 'vendor', recipient: 'device', request, value, index });
+      await dev.controlTransferIn({ requestType: 'vendor', recipient: 'device', request: 0x5F, value: 0, index: 0 }, 2);
+      await out(0xA1, 0, 0);
+      let f = Math.floor(1532620800 / baud), d = 3; while (f > 0xfff0 && d) { f >>= 3; d--; } f = 0x10000 - f;
+      await out(0x9A, 0x1312, (f & 0xff00) | d | 0x80); await out(0x9A, 0x0f2c, f & 255);
+      await out(0x9A, 0x2518, 0xC3); await out(0xA4, 0xFF9F, 0);
+    }
+    let vivo = true;
+    (async () => {
+      while (vivo) {
+        try { const r = await dev.transferIn(epIn.endpointNumber, 64); if (r.status === 'ok' && r.data.byteLength) onData(new Uint8Array(r.data.buffer)); }
+        catch (e) { if (vivo) addLog('err', 'USB: ' + e); break; }
+      }
+    })();
+    await connected({ write: u => dev.transferOut(epOut.endpointNumber, u), close: async () => { vivo = false; await dev.close(); } },
+      (cp ? 'CP210x ' : 'CH340 ') + baud);
+  } catch (e) { addLog('err', 'WebUSB: ' + e); toast('Não foi possível abrir o dispositivo', true); }
+};
+
+/* ---------- alvo ---------- */
+let alvo = 'local';
+$$('#segAlvo button').forEach(b => b.onclick = () => {
+  alvo = b.dataset.v; $$('#segAlvo button').forEach(x => x.classList.toggle('on', x === b));
+  $('#alvoId').style.display = alvo === 'remoto' ? '' : 'none';
+  $('#senhaHint').textContent = alvo === 'remoto' ? 'Atenção: a senha só é aceita pela serial local e será enviada ao rádio conectado, não ao remoto.' : 'O canal da senha é senha mod 67. Só é aceita pela serial local; outros rádios precisam da mesma senha para conversar.';
+});
+const targetId = () => alvo === 'remoto' ? Math.max(0, Math.min(2047, +$('#alvoId').value || 0)) : localId;
+const isRemote = () => alvo === 'remoto';
+
+/* ---------- frequência ---------- */
+const nominal = c => c <= 18 ? 902.5 + 0.25 * c : 915.5 + 0.25 * (c - 19);
+function fmtMHz(x) { return x.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' MHz'; }
+
+/* ---------- leituras ---------- */
+const cmdName = c => '0x' + c.toString(16).toUpperCase().padStart(2, '0');
+const put = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+
+async function readCfg() {
+  const r = isRemote()
+    ? await request(frame(targetId(), 0xD4, [0]), 0xD4, 'leitura remota (D4)')
+    : await request(frame(0, 0xE2, [0]), 0xE2, 'leitura local (E2)');
+  if (!r || r.length < 31) return;
+  const id = r[0] | r[1] << 8, canal = r[12];
+  if (!isRemote()) localId = id;
+  put('cId', id === 0 ? '0 (root)' : String(id));
+  put('cUid', r.slice(5, 9).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase());
+  put('cFw', `${r[17]}.${r[11]}`);
+  put('cBank', r[18] === 0 ? 'A' : r[18] === 1 ? 'B' : String(r[18]));
+  put('cBaud', BAUDS[r[16]] ? BAUDS[r[16]] + ' bps' : String(r[16]));
+  put('cPer', ((r[20] << 8) | r[21]) + ' s');
+  put('chNum', canal);
+  $('#chNum').innerHTML = `${canal}<small>de 0 a 66</small>`;
+  put('cMaskS', r[27] & 1 ? 'ligado' : 'desligado'); put('cMaskA', r[27] & 2 ? 'ligado' : 'desligado');
+  AN.cfg.canal = canal;
+  if (canal <= 66) {
+    const f = nominal(canal);
+    put('chFreq', fmtMHz(f)); put('chSub', 'frequência nominal');
+    put('chBadge', f < 915.25 ? 'faixa baixa' : 'faixa alta');
+    $('#chPin').style.left = ((f - 902) / 26 * 100) + '%';
+  }
+  $('#inCanal').value = canal;
+  addLog('sys', `ID ${id} · canal ${canal} · FW ${r[17]}.${r[11]}`);
+  return r;
+}
+
+function updRate() {
+  const sf = +$('#mSf').value, bw = BWS[+$('#mBw').value] * 1000, cr = +$('#mCr').value;
+  const ok = $('#mMod').value === 'lora' && $('#mSf').value !== '' && $('#mBw').value !== '' && $('#mCr').value !== '';
+  $('#mRate').textContent = ok ? Math.round(sf * bw / Math.pow(2, sf) * 4 / (4 + cr)).toLocaleString('pt-BR') + ' bps' : '–';
+}
+function updMod() {
+  const m = $('#mMod').value, fsk = m === 'fsk';
+  $('#fSf').style.display = $('#fCr').style.display = fsk ? 'none' : '';
+  const v = $('#mBw').value;
+  const opts = fsk ? [['', '–'], ['0', '0'], ['1', '1'], ['2', '2']] : [['', '–'], ['0', '125 kHz'], ['1', '250 kHz'], ['2', '500 kHz']];
+  $('#mBw').innerHTML = opts.map(([a, b]) => `<option value="${a}">${b}</option>`).join(''); $('#mBw').value = v;
+  $('#mBadge').textContent = m === '' ? '–' : fsk ? 'FSK' : 'LoRa';
+  $('#mBadge').className = 'badge ' + (m === '' ? '' : fsk ? 'warn' : 'acc'); updRate();
+}
+['mMod', 'mBw', 'mSf', 'mCr'].forEach(i => $('#' + i).addEventListener('change', () => { updMod(); }));
+
+async function readLora() {
+  const r = await request(frame(targetId(), 0xD6, [0, 1, 0]), 0xD6, 'ler parâmetros (D6)');
+  if (!r || r.length < 10) return;
+  const [pot, bw, sf, cr] = [r[4], r[5], r[6], r[7]];
+  $('#mMod').value = sf === 0 ? 'fsk' : 'lora'; updMod();
+  $('#mPot').value = pot; $('#mBw').value = bw;
+  if (sf) { $('#mSf').value = sf; $('#mCr').value = cr; }
+  updRate();
+  Object.assign(AN.cfg, { mod: sf === 0 ? 'FSK' : 'LoRa', pot, bw: sf === 0 ? '' : (BWS[bw] ?? ''), sf: sf || '', cr: sf === 0 ? '' : `4/${4 + cr}` });
+  addLog('sys', sf === 0 ? `FSK · ${pot} dBm · campo BW=${bw}` : `LoRa · ${pot} dBm · BW ${BWS[bw] ?? bw} kHz · SF${sf} · CR 4/${4 + cr}`);
+}
+async function writeLora() {
+  const fsk = $('#mMod').value === 'fsk', pot = $('#mPot').value;
+  if ($('#mMod').value === '' || pot === '' || $('#mBw').value === '' || (!fsk && ($('#mSf').value === '' || $('#mCr').value === '')))
+    return toast('Preencha todos os campos ou use Ler primeiro', true);
+  if (!(+pot >= 0 && +pot <= 20)) return toast('Potência deve ficar entre 0 e 20 dBm', true);
+  const p = [1, +$('#mPot').value, +$('#mBw').value, fsk ? 0 : +$('#mSf').value, fsk ? 0 : +$('#mCr').value];
+  if (!confirm('Gravar estes parâmetros no rádio ' + (isRemote() ? 'REMOTO ' + targetId() : 'local') + '?\nNós com parâmetros diferentes deixam de se comunicar.')) return;
+  const r = await request(frame(targetId(), 0xD6, p), 0xD6, 'gravar parâmetros (D6)');
+  if (r) { toast('Parâmetros gravados'); await readLora(); }
+}
+async function readClass() {
+  const r = await request(frame(targetId(), 0xC1, [0, 0xFF, 0xFF]), 0xC1, 'ler classe (C1)');
+  if (!r || r.length < 9) return;
+  $('#clClasse').value = r[5] === 2 ? 2 : 0; $('#clJan').value = Math.min(r[6], 2);
+  addLog('sys', `Classe ${r[5] === 2 ? 'C' : 'A'} · janela ${[5, 10, 15][r[6]] ?? r[6]} s`);
+}
+async function writeClass() {
+  if ($('#clClasse').value === '' || ($('#clClasse').value === '0' && $('#clJan').value === ''))
+    return toast('Escolha a classe (e a janela, na Classe A) ou use Ler primeiro', true);
+  if (!confirm('Gravar a classe de operação?')) return;
+  const r = await request(frame(targetId(), 0xC1, [0, +$('#clClasse').value, +($('#clJan').value || 0)]), 0xC1, 'gravar classe (C1)');
+  if (r) { if (r[4] === 0) toast('Classe gravada'); else toast('O módulo recusou (erro 1)', true); }
+}
+const dbm = v => '−' + v + ' dBm';
+const bar = v => Math.max(0, Math.min(100, (-v + 140) / 80 * 100)) + '%';
+async function readNoise() {
+  const r = await request(frame(targetId(), 0xD8, [0]), 0xD8, 'ler ruído (D8)');
+  if (!r) return;
+  [['nMin', 3], ['nAvg', 4], ['nMax', 5]].forEach(([k, i]) => { put(k, dbm(r[i])); $('#' + k + 'B').style.width = bar(-r[i]); });
+}
+async function readRssi() {
+  const r = await request(frame(targetId(), 0xD5, [1, 2, 0]), 0xD5, 'ler RSSI/SNR (D5)');
+  if (!r || r.length < 13) return;
+  put('rGw', r[3] | r[4] << 8); put('rIda', dbm(r[5])); put('rVolta', dbm(r[6]));
+  put('sIda', s8(r[7]) + ' dB'); put('sVolta', s8(r[8]) + ' dB');
+}
+async function readDiag() {
+  const r = await request(frame(targetId(), 0xE7, [0]), 0xE7, 'diagnóstico (E7)');
+  if (!r || r.length < 9) return;
+  put('tMin', s8(r[3]) + ' °C'); put('tCur', s8(r[4]) + ' °C'); put('tMax', s8(r[5]) + ' °C');
+  const v = x => (x / 10).toFixed(1).replace('.', ',') + ' V';
+  put('vMin', v(r[6])); put('vCur', v(r[7])); put('vMax', v(r[8]));
+}
+async function readAll() { await readNoise(); await readRssi(); await readDiag(); }
+
+async function setCanal() {
+  const c = +$('#inCanal').value;
+  if ($('#inCanal').value === '' || !(c >= 0 && c <= 66)) return toast('Canal deve ficar entre 0 e 66', true);
+  const r = await request(frame(targetId(), 0xD9, [c]), 0xD9, 'forçar canal (D9)');
+  if (r) { toast('Canal ' + c + ' aplicado, vale até reiniciar'); await readCfg(); }
+}
+async function setSenha() {
+  const v = Math.floor(+$('#inSenha').value);
+  if (!(v >= 0 && v <= 999999999)) return toast('Senha deve ter até 9 dígitos', true);
+  if (!confirm(`Gravar a senha ${v}?\nO canal passa a ser ${v % 67} (senha mod 67) e o rádio só conversa com quem tiver a mesma senha.`)) return;
+  const p = [4, v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+  const r = await request(frame(localId, 0xCD, p), 0xCD, 'gravar senha (CD)');
+  if (r) { toast('Senha gravada. Canal ' + (v % 67)); await readCfg(); }
+}
+
+/* ---------- rota ---------- */
+const topo = { paths: [], last: -1 };
+async function trace() {
+  const id = targetId();
+  if (!isRemote() || id === 0) return toast('Escolha Remoto e informe o ID do destino', true);
+  const r = await request(frame(id, 0xD2, [0]), 0xD2, 'traçar rota (D2)');
+  if (!r) return;
+  const hops = []; for (let i = 3; i + 1 < r.length - 2; i += 2) hops.push(r[i] | r[i + 1] << 8);
+  const path = [0, ...hops.filter(h => h !== 0)]; if (path[path.length - 1] !== id) path.push(id);
+  topo.paths.push(path); topo.last = topo.paths.length - 1; drawGraph();
+  addLog('sys', 'rota: ' + path.join(' → '));
+}
+function drawGraph() {
+  const g = $('#graph');
+  if (!topo.paths.length) { g.innerHTML = '<div class="empty">Escolha <b>Remoto</b>, informe o ID do nó e trace a rota. Cada rota nova entra no mapa.</div>'; $('#traces').innerHTML = ''; return; }
+  const depth = new Map(), edges = new Map(), cur = new Set(), curE = new Set();
+  topo.paths.forEach((p, pi) => p.forEach((n, i) => {
+    if (!depth.has(n) || depth.get(n) > i) depth.set(n, i);
+    if (pi === topo.last) cur.add(n);
+    if (i) { const k = p[i - 1] + '>' + n; edges.set(k, true); if (pi === topo.last) curE.add(k); }
+  }));
+  const cols = []; depth.forEach((d, n) => (cols[d] = cols[d] || []).push(n));
+  cols.forEach(c => c.sort((a, b) => a - b));
+  const colW = 150, rowH = 112, W = Math.max(520, cols.length * colW + 20), H = Math.max(230, Math.max(...cols.map(c => c.length)) * rowH + 50);
+  const pos = new Map();
+  cols.forEach((c, d) => c.forEach((n, k) => pos.set(n, [50 + d * ((W - 100) / Math.max(1, cols.length - 1)), H * (k + 1) / (c.length + 1)])));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa da rede">`;
+  edges.forEach((_, k) => {
+    const [a, b] = k.split('>').map(Number), [x1, y1] = pos.get(a), [x2, y2] = pos.get(b), mx = (x1 + x2) / 2;
+    s += `<path class="edge${curE.has(k) ? ' cur' : ''}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+  });
+  depth.forEach((d, n) => {
+    const [x, y] = pos.get(n);
+    s += `<g class="node${n === 0 ? ' root' : ''}${cur.has(n) ? ' cur' : ''}"><circle cx="${x}" cy="${y}" r="22"/><text x="${x}" y="${y + 4.5}">${n}</text>` +
+      `<text class="lbl" x="${x}" y="${y + 42}">${n === 0 ? 'root' : d + (d === 1 ? ' salto' : ' saltos')}</text></g>`;
+  });
+  g.innerHTML = s + '</svg>';
+  $('#traces').innerHTML = topo.paths.slice().reverse().slice(0, 8).map(p => `<div class="trace">${p.map(n => `<b>${n}</b>`).join(' → ')}<span style="margin-left:auto">${p.length - 1} ${p.length === 2 ? 'salto' : 'saltos'}</span></div>`).join('');
+}
+
+/* ---------- terminal ---------- */
+async function sendHex() {
+  const bytes = $('#hexIn').value.trim().split(/[\s,]+/).filter(Boolean).map(h => parseInt(h, 16));
+  if (!bytes.length || bytes.some(b => isNaN(b) || b > 255)) return toast('HEX inválido', true);
+  if (!link) return toast('Conecte um módulo primeiro', true);
+  const u = $('#autoCrc').checked ? Uint8Array.from([...bytes, ...crc16(bytes)]) : Uint8Array.from(bytes);
+  queue = queue.then(async () => { rxBuf.length = 0; try { await send(u, 'terminal'); } catch (e) { addLog('err', String(e)); } });
+}
+$('#bHex').onclick = sendHex;
+$('#hexIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendHex(); });
+$$('[data-q]').forEach(b => b.onclick = () => { $('#hexIn').value = b.dataset.q; });
+
+/* ---------- análise de campo ---------- */
+const AN = { rows: [], running: false, gps: null, watch: null, wake: null, cfg: {}, cfgTried: false, perm: '', sim: { lat: -25.0, lon: -53.5, step: 0 } };
+let simBase = 62;
+try { AN.rows = JSON.parse(localStorage.getItem('rd42c.rows2') || '[]'); } catch (e) {}
+const saveRows = () => { try { localStorage.setItem('rd42c.rows2', JSON.stringify(AN.rows.slice(-5000))); } catch (e) {} };
+
+function moveSim() {
+  const s = AN.sim; s.step++;
+  s.lat += 0.00003 + (Math.random() - .5) * 0.00002; s.lon += 0.00004 + (Math.random() - .5) * 0.00003;
+  simBase = Math.min(126, 58 + s.step * 1.15 + Math.random() * 3);
+}
+function manualPos() {
+  const m = $('#anPos').value.match(/(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)/);
+  if (!m) return null;
+  const lat = parseFloat(m[1].replace(',', '.')), lon = parseFloat(m[2].replace(',', '.'));
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, acc: '', age: '', src: 'manual' } : null;
+}
+function gpsFix() {
+  if (demo) return { lat: AN.sim.lat, lon: AN.sim.lon, acc: 5, age: 0, src: 'simulada' };
+  const g = AN.gps;
+  if (g) { const age = (Date.now() - g.ts) / 1000; if (age <= 30) return { lat: g.lat, lon: g.lon, acc: g.acc, age, src: 'gps' }; }
+  return manualPos();
+}
+const PERM = { granted: 'concedida', prompt: 'ainda não pedida', denied: 'negada' };
+function gpsTxt(extra) {
+  let s;
+  if (demo) s = 'Posição simulada (modo demonstração).';
+  else if (!window.isSecureContext) s = 'GPS indisponível: o navegador só libera a localização em páginas https.';
+  else if (AN.watch === null) s = 'GPS desligado.' + (location.protocol === 'file:' ? ' Aberta como arquivo, esta página pode ter a localização bloqueada pelo Chrome; se acontecer, use a trilha GPX ou a posição manual.' : '') + (AN.perm ? ` Permissão do site: ${PERM[AN.perm] || AN.perm}.` : '') + (extra ? ' ' + extra : '');
+  else if (extra) s = 'GPS: ' + extra;
+  else if (AN.gps) s = `GPS: ${AN.gps.lat.toFixed(6)}, ${AN.gps.lon.toFixed(6)} · precisão ±${Math.round(AN.gps.acc)} m`;
+  else s = 'GPS ligado, aguardando o primeiro sinal…';
+  $('#anGps').textContent = s;
+}
+async function watchPerm() {
+  try { const p = await navigator.permissions.query({ name: 'geolocation' }); AN.perm = p.state; p.onchange = () => { AN.perm = p.state; gpsTxt(); }; gpsTxt(); } catch (e) {}
+}
+function stopGps(msg) {
+  if (AN.watch !== null) navigator.geolocation.clearWatch(AN.watch);
+  AN.watch = null; AN.gps = null; $('#bGps').classList.remove('on'); $('#bGps').textContent = 'Ativar GPS'; gpsTxt(msg);
+}
+function toggleGps() {
+  if (AN.watch !== null) return stopGps();
+  if (!navigator.geolocation) return toast('Este navegador não tem geolocalização', true);
+  if (!window.isSecureContext) { gpsTxt(); return toast('O GPS só funciona em página https', true); }
+  AN.watch = navigator.geolocation.watchPosition(
+    p => { AN.gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, ts: p.timestamp }; gpsTxt(); },
+    e => {
+      if (e.code === 1) { stopGps('permissão negada' + (location.protocol === 'file:' ? ' (o Chrome costuma bloquear páginas abertas como arquivo)' : '') + '. Veja "O GPS não funciona?" abaixo.'); toast('Localização negada para esta página', true); }
+      else if (e.code === 2) gpsTxt('posição indisponível. Ligue a localização do aparelho e vá a céu aberto.');
+      else gpsTxt('sem sinal ainda. Tente a céu aberto.');
+    },
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
+  $('#bGps').classList.add('on'); $('#bGps').textContent = 'Desligar GPS'; gpsTxt(); watchPerm();
+}
+async function requestWake() { try { AN.wake = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+function releaseWake() { try { AN.wake?.release(); } catch (e) {} AN.wake = null; }
+
+async function cacheLocalCfg() {          // canal e parâmetros do rádio ligado ao aparelho
+  const e2 = await request(frame(0, 0xE2, [0]), 0xE2, 'config local (E2)');
+  if (e2 && e2.length >= 31) { AN.cfg.canal = e2[12]; localId = e2[0] | e2[1] << 8; }
+  const d6 = await request(frame(localId, 0xD6, [0, 1, 0]), 0xD6, 'parâmetros locais (D6)');
+  if (d6 && d6.length >= 10) { const [pot, bw, sf, cr] = [d6[4], d6[5], d6[6], d6[7]];
+    Object.assign(AN.cfg, { mod: sf === 0 ? 'FSK' : 'LoRa', pot, bw: sf === 0 ? '' : (BWS[bw] ?? ''), sf: sf || '', cr: sf === 0 ? '' : `4/${4 + cr}` }); }
+}
+async function measureOnce() {
+  if (!link) { toast('Conecte um módulo primeiro', true); return false; }
+  if (demo) moveSim();
+  const fix = gpsFix();
+  if (!AN.cfgTried) { AN.cfgTried = true; await cacheLocalCfg(); }
+  const n = await request(frame(localId, 0xD8, [0]), 0xD8, 'ruído local (D8)', { timeout: 1500, retries: 2 });
+  const c = AN.cfg;
+  const row = {
+    t: new Date().toISOString(),
+    lat: fix ? +fix.lat.toFixed(7) : '', lon: fix ? +fix.lon.toFixed(7) : '', acc: fix && fix.acc !== '' ? +fix.acc.toFixed(1) : '', age: fix && fix.age !== '' ? +fix.age.toFixed(1) : '', src: fix ? fix.src : '',
+    label: $('#anLabel').value.trim(), n0: '', n1: '', n2: '', ok: !!(n && n.length >= 8),
+    id: '', gw: '', ri: '', rv: '', si: '', sv: '', ok5: '',
+    canal: c.canal ?? '', freq: c.canal !== undefined && c.canal <= 66 ? nominal(c.canal).toFixed(3) : '',
+    mod: c.mod ?? '', bw: c.bw ?? '', sf: c.sf ?? '', cr: c.cr ?? '', pot: c.pot ?? ''
+  };
+  if (row.ok) { row.n0 = -n[3]; row.n1 = -n[4]; row.n2 = -n[5]; }
+  if ($('#anLink').checked) {
+    const id = targetId();
+    if (!isRemote() || id === 0) { if (!AN.warned) { AN.warned = true; toast('Para medir o enlace, escolha Remoto e o ID do nó', true); } }
+    else {
+      const r = await request(frame(id, 0xD5, [1, 2, 0]), 0xD5, 'enlace até o nó (D5)', { timeout: 2000, retries: 0 });
+      row.id = id; row.ok5 = !!(r && r.length >= 13);
+      if (row.ok5) { row.gw = r[3] | r[4] << 8; row.ri = -r[5]; row.rv = -r[6]; row.si = s8(r[7]); row.sv = s8(r[8]); }
+    }
+  }
+  AN.rows.push(row); saveRows(); renderAn(); return row.ok;
+}
+function updAuto() {
+  $('#bAnAuto').textContent = AN.running ? 'Parar medição contínua' : 'Iniciar medição contínua';
+  $('#bAnAuto').classList.toggle('on', AN.running);
+  $('#anBadge').textContent = AN.running ? 'medindo' : 'parado'; $('#anBadge').className = 'badge' + (AN.running ? ' acc' : '');
+}
+async function toggleAuto() {
+  if (AN.running) { AN.running = false; updAuto(); releaseWake(); return; }
+  if (!link) return toast('Conecte um módulo primeiro', true);
+  AN.running = true; AN.warned = false; updAuto(); requestWake();
+  while (AN.running && link) {
+    const t0 = Date.now(); await measureOnce();
+    const wait = Math.max(300, +$('#anInt').value * 1000 - (Date.now() - t0));
+    for (let w = 0; w < wait && AN.running; w += 200) await sleep(Math.min(200, wait - w));
+  }
+  AN.running = false; updAuto(); releaseWake();
+}
+
+const CSV_COLS = ['timestamp_utc', 'lat', 'lon', 'precisao_m', 'idade_fix_s', 'fonte_pos', 'rotulo', 'ruido_min_dbm', 'ruido_med_dbm', 'ruido_max_dbm', 'ok_ruido', 'alvo_id', 'gateway_id', 'rssi_ida_dbm', 'rssi_volta_dbm', 'snr_ida_db', 'snr_volta_db', 'ok_enlace', 'canal', 'freq_nominal_mhz', 'modulacao', 'bw_khz', 'sf', 'cr', 'potencia_dbm'];
+const CSV_KEYS = ['t', 'lat', 'lon', 'acc', 'age', 'src', 'label', 'n0', 'n1', 'n2', 'ok', 'id', 'gw', 'ri', 'rv', 'si', 'sv', 'ok5', 'canal', 'freq', 'mod', 'bw', 'sf', 'cr', 'pot'];
+function toCsv() {
+  const q = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const val = (r, k) => k === 'ok' ? (r.ok ? 1 : 0) : k === 'ok5' ? (r.ok5 === '' ? '' : r.ok5 ? 1 : 0) : r[k];
+  return '﻿' + [CSV_COLS.join(','), ...AN.rows.map(r => CSV_KEYS.map(k => q(val(r, k))).join(','))].join('\n') + '\n';
+}
+
+const noiseColor = v => v <= -105 ? 'var(--rx)' : v <= -95 ? 'var(--warn)' : 'var(--err)';
+function renderChart() {
+  const rows = AN.rows.slice(-80), W = 640, H = 230, pl = 42, pr = 10, pt = 10, pb = 22;
+  if (!rows.length) { $('#anChart').innerHTML = '<div class="empty">Sem medições.</div>'; return; }
+  const X = i => pl + i / Math.max(1, rows.length - 1) * (W - pl - pr), Y = v => pt + (-70 - v) / 80 * (H - pt - pb);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ruído no tempo">`;
+  [-80, -100, -120, -140].forEach(v => s += `<line class="grid-l" x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`);
+  for (const [color, key] of [['var(--mut)', 'n0'], ['var(--acc)', 'n1'], ['var(--tx)', 'n2']]) {
+    let d = '', pen = false;
+    rows.forEach((r, i) => { if (r.ok) { d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Y(r[key]).toFixed(1)}`; pen = true; } else pen = false; });
+    s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2"/>`;
+  }
+  rows.forEach((r, i) => { if (!r.ok) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${H - pb - 10}" y2="${H - pb}" stroke="var(--err)" stroke-width="2"/>`; });
+  s += `<text class="ax" x="${pl}" y="${H - 6}">${rows.length > 1 ? 'últimas ' + rows.length + ' medições' : ''}</text></svg>`;
+  $('#anChart').innerHTML = s;
+}
+function renderMap() {
+  const pts = AN.rows.filter(r => r.lat !== '' && r.lon !== '');
+  if (!pts.length) { $('#anMap').innerHTML = '<div class="empty">Sem pontos com posição. Ative o GPS ou informe a posição manual.</div>'; return; }
+  const W = 640, H = 340, pad = 30, lat0 = pts.reduce((a, r) => a + r.lat, 0) / pts.length, kx = Math.cos(lat0 * Math.PI / 180);
+  const xs = pts.map(r => r.lon * kx), ys = pts.map(r => -r.lat);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const span = Math.max(x1 - x0, y1 - y0, 0.00004), sc = (Math.min(W, H) - 2 * pad) / span;
+  const ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa dos pontos medidos"><text class="ax" x="12" y="20">N ↑</text>`;
+  pts.forEach((r, i) => {
+    const x = ox + (xs[i] - x0) * sc, y = oy + (ys[i] - y0) * sc;
+    s += r.ok ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${noiseColor(r.n1)}"/>`
+              : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>`;
+    if (i === pts.length - 1) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="none" stroke="var(--txt)" stroke-width="1.5"/>`;
+  });
+  const m = Math.round(span / kx * 111320); s += `<text class="ax" x="${W - 12}" y="${H - 8}" text-anchor="end">extensão ≈ ${m} m</text></svg>`;
+  $('#anMap').innerHTML = s;
+}
+function renderAn() {
+  const rows = AN.rows, ok = rows.filter(r => r.ok).slice(-1)[0], lk = rows.filter(r => r.ok5 === true).slice(-1)[0];
+  put('anN', rows.length); put('anFail', rows.filter(r => !r.ok).length);
+  put('anN0', ok ? ok.n0 + ' dBm' : '–'); put('anN1', ok ? ok.n1 + ' dBm' : '–'); put('anN2', ok ? ok.n2 + ' dBm' : '–');
+  put('anRi', lk ? lk.ri + ' dBm' : '–'); put('anSi', lk ? lk.si + ' dB' : '–');
+  renderChart(); renderMap();
+  const body = rows.slice(-8).reverse().map(r => `<tr><td>${r.t.slice(11, 19)}</td><td>${(r.label || '').replace(/</g, '&lt;')}</td><td>${r.ok ? r.n0 : '–'}</td><td>${r.ok ? r.n1 : '–'}</td><td>${r.ok ? r.n2 : '–'}</td><td>${r.ok5 === true ? r.ri : '–'}</td><td>${r.lat !== '' ? r.lat.toFixed(5) + ', ' + r.lon.toFixed(5) : '–'}</td></tr>`).join('');
+  $('#anRows').innerHTML = rows.length ? `<table class="t"><thead><tr><th>Hora</th><th>Ponto</th><th>Ruído mín</th><th>méd</th><th>máx</th><th>RSSI ida</th><th>Posição</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">Nenhuma medição ainda.</div>';
+}
+$('#bAnOnce').onclick = () => measureOnce();
+$('#bAnAuto').onclick = toggleAuto;
+$('#bGps').onclick = () => { if (demo) return toast('No modo demonstração a posição é simulada'); toggleGps(); };
+$('#bAnCsv').onclick = () => { if (!AN.rows.length) return toast('Nenhuma medição para baixar', true); download('rd42c-campo-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + '.csv', toCsv(), 'text/csv'); };
+$('#bAnClear').onclick = () => { if (AN.rows.length && confirm('Apagar todas as ' + AN.rows.length + ' medições guardadas neste navegador?\nBaixe o CSV antes se quiser guardá-las.')) { AN.rows = []; saveRows(); renderAn(); } };
+function interp(pts, t) {
+  const last = pts.length - 1, TOL = 60000;
+  if (t < pts[0].t - TOL || t > pts[last].t + TOL) return null;
+  let lo = 0, hi = last;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m].t <= t) lo = m; else hi = m; }
+  const a = pts[lo], b = pts[hi];
+  if (t <= a.t) return a.t - t <= TOL ? { lat: a.lat, lon: a.lon, gap: (a.t - t) / 1000 } : null;
+  if (t >= b.t) return t - b.t <= TOL ? { lat: b.lat, lon: b.lon, gap: (t - b.t) / 1000 } : null;
+  const gap = Math.min(t - a.t, b.t - t);
+  if (b.t - a.t <= 120000) { const f = (t - a.t) / (b.t - a.t); return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, gap: gap / 1000 }; }
+  const n = t - a.t <= b.t - t ? a : b; return gap <= TOL ? { lat: n.lat, lon: n.lon, gap: gap / 1000 } : null;
+}
+$('#bGpx').onclick = () => $('#fGpx').click();
+$('#fGpx').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const doc = new DOMParser().parseFromString(await f.text(), 'application/xml');
+    const pts = [...doc.getElementsByTagName('trkpt')].map(n => ({ t: Date.parse(n.getElementsByTagName('time')[0]?.textContent || ''), lat: +n.getAttribute('lat'), lon: +n.getAttribute('lon') }))
+      .filter(p => isFinite(p.t) && isFinite(p.lat) && isFinite(p.lon)).sort((a, b) => a.t - b.t);
+    if (pts.length < 2) return toast('Não encontrei pontos com horário nesse arquivo', true);
+    let n = 0;
+    for (const r of AN.rows) {
+      if (r.lat !== '') continue;
+      const p = interp(pts, Date.parse(r.t));
+      if (p) { r.lat = +p.lat.toFixed(7); r.lon = +p.lon.toFixed(7); r.src = 'trilha'; r.age = +p.gap.toFixed(1); n++; }
+    }
+    saveRows(); renderAn(); toast(n + ' medições receberam posição da trilha', !n);
+  } catch (err) { toast('Não consegui ler o arquivo GPX', true); } finally { e.target.value = ''; }
+};
+watchPerm(); gpsTxt();
+
+/* ---------- ações e abas ---------- */
+const ACT = { readCfg, readLora, writeLora, readClass, writeClass, readNoise, readRssi, readDiag, readAll, setCanal, setSenha, trace,
+  clearGraph() { topo.paths = []; drawGraph(); } };
+$$('[data-act]').forEach(b => b.onclick = () => ACT[b.dataset.act]());
+$$('#tabs button').forEach(b => b.onclick = () => {
+  $$('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.tab').forEach(t => t.classList.toggle('on', t.id === 't-' + b.dataset.t));
+});
+
+/* ---------- rádio simulado ---------- */
+function fakeRadio() {
+  const st = { canal: 57, pot: 20, bw: 0, sf: 9, cr: 1, classe: 0, jan: 0 }, timers = []; let seq = 0;
+  const paths = { 1: [1], 2: [1, 2], 3: [1, 3], 5: [1, 3, 5], 8: [2, 8] };
+  const mk = (id, cmd, body) => { const b = [id & 255, id >> 8, cmd, ...body]; return Uint8Array.from([...b, ...crc16(b)]); };
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const cfg = (id, cmd) => { const b = new Array(26).fill(0);
+    b[4] = 0x3F; b[5] = 0xB0 + (id & 15); b[8] = 28; b[9] = st.canal; b[14] = 3; b[18] = 45; b[24] = 1;
+    return mk(id, cmd, b); };
+  const reply = u => {
+    const id = u[0] | u[1] << 8, cmd = u[2];
+    switch (cmd) {
+      case 0xE2: return cfg(0, 0xE2);
+      case 0xD4: return cfg(id, 0xD4);
+      case 0xD6: if (u[3] === 1) { [st.pot, st.bw, st.sf, st.cr] = [u[4], u[5], u[6], u[7]]; return mk(id, 0xD6, [1, u[4], u[5], u[6], u[7]]); }
+                 return mk(id, 0xD6, [0, st.pot, st.bw, st.sf, st.cr, 0xED]);
+      case 0xC1: if (u[4] !== 0xFF) { st.classe = u[4]; st.jan = u[5]; } return mk(id, 0xC1, [0, 0, st.classe, st.jan]);
+      case 0xE7: return mk(id, 0xE7, [rnd(18, 20), rnd(24, 27), rnd(31, 34), 32, 33, 34, ...new Array(6).fill(0), 2, ...new Array(11).fill(0)]);
+      case 0xD8: { const n = Math.round(120 - Math.min(AN.sim.step, 50) * 0.55); return mk(id, 0xD8, [n + rnd(4, 7), n + rnd(-1, 1), n - rnd(8, 14)]); }
+      case 0xD5: {
+        if (simBase > 108 && Math.random() < .5) return;                 // sem cobertura: não responde
+        const a = Math.min(125, Math.round(simBase + rnd(-3, 3))), b = Math.min(125, Math.round(simBase + rnd(-3, 3)));
+        const snr = x => (Math.max(-18, Math.round((118 - simBase) / 4 - 5 + x)) + 256) & 255;
+        return mk(id, 0xD5, [1, 0, a, b, snr(rnd(-1, 1)), snr(rnd(-1, 1)), 0, 0]);
+      }
+      case 0xD2: return mk(id, 0xD2, (paths[id] || [id]).flatMap(n => [n & 255, n >> 8]));
+      case 0xD9: st.canal = u[3]; return mk(id, 0xD9, [u[3]]);
+      case 0xCD: return mk(id, 0xCD, [4, 0]);
+    }
+  };
+  const periodic = (id, tipo) => mk(id, 0x01, [tipo, rnd(32, 34), rnd(22, 28), 0, ++seq & 255, 0x20, tipo === 4 ? 0x20 : 0x00, 0x80, 0x00, 0x80, 0x00]);
+  const reset = id => mk(id, 0x01, [0, 33, rnd(22, 26), 0, ++seq & 255, 0x00, 0x00, 0x3F, 0xB5]);
+  const app = (id, cmd, txt) => mk(id, cmd, [...txt].map(c => c.charCodeAt(0)));
+  const later = (ms, fr) => timers.push(setTimeout(() => onData(fr()), ms));
+  later(2500, () => periodic(5, 1)); later(6000, () => app(5, 0x10, 'T=23.5')); later(9000, () => reset(8));
+  timers.push(setInterval(() => onData(periodic(rnd(1, 8), [1, 1, 1, 2, 4][rnd(0, 4)])), 20000));
+  return { write: async u => { const r = reply(u); if (r) setTimeout(() => onData(r), 70 + Math.random() * 90); },
+           close: async () => timers.forEach(clearTimeout) };
+}
+$('#bDemo').onclick = async () => { demo = true; addLog('sys', 'modo demonstração: rádio simulado, nada é enviado a hardware'); gpsTxt(); await connected(fakeRadio(), 'Demonstração'); };
+
+/* ---------- preferências ---------- */
+try { const b = localStorage.getItem('rd42c.baud'); if (b) $('#baud').value = b; } catch (e) {}
+$('#baud').onchange = () => { try { localStorage.setItem('rd42c.baud', $('#baud').value); } catch (e) {} };
+if (!('serial' in navigator)) $('#bSerial').title = 'Sem Web Serial neste navegador';
+if (!('usb' in navigator)) $('#bUsb').title = 'Sem WebUSB neste navegador';
+updMod(); drawGraph(); renderAn();
+addLog('sys', 'pronto · contexto seguro: ' + window.isSecureContext);
+if (/[?&]demo\b/.test(location.search)) $('#bDemo').click();
+</script>
+</body>
+</html>
