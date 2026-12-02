@@ -227,7 +227,8 @@ table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-nume
           <h3>Identidade <button class="btn sm" data-act="readCfg">Ler</button></h3>
           <dl class="kv">
             <dt>ID de rede</dt><dd id="cId">–</dd>
-            <dt>Unique ID</dt><dd id="cUid" class="mono">–</dd>
+            <dt>Unique ID</dt><dd id="cUid">–</dd>
+            <dt>Hardware (VHW)</dt><dd id="cHw">–</dd>
             <dt>Firmware</dt><dd id="cFw">–</dd>
             <dt>Banco de memória</dt><dd id="cBank">–</dd>
             <dt>Baud da serial</dt><dd id="cBaud">–</dd>
@@ -745,8 +746,12 @@ async function readCfg() {
   const id = r[0] | r[1] << 8, canal = r[12];
   if (!isRemote()) localId = id;
   put('cId', id === 0 ? '0 (root)' : String(id));
-  put('cUid', r.slice(5, 9).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase());
-  put('cFw', `${r[17]}.${r[11]}`);
+  const ub = r.slice(5, 9), uhex = ub.map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const utag = String(+ub.map(b => b).join('')) ;                       // bytes em decimal, colados (formato da etiqueta)
+  const uint = ((ub[0] << 24) | (ub[1] << 16) | (ub[2] << 8) | ub[3]) >>> 0;
+  $('#cUid').innerHTML = `<b style="font-size:18px">${ub.join(' · ')}</b><br><small class="mono" style="color:var(--dim)">etiqueta ${utag} · HEX ${uhex} · inteiro ${uint}</small>`;
+  put('cHw', r[9]);
+  put('cFw', `${r[17]}.${r[11]}  (VFW ${r[17]} · RFW ${r[11]})`);
   put('cBank', r[18] === 0 ? 'A' : r[18] === 1 ? 'B' : String(r[18]));
   put('cBaud', BAUDS[r[16]] ? BAUDS[r[16]] + ' bps' : String(r[16]));
   put('cPer', ((r[20] << 8) | r[21]) + ' s');
@@ -1250,7 +1255,7 @@ function fakeRadio() {
   const mk = (id, cmd, body) => { const b = [id & 255, id >> 8, cmd, ...body]; return Uint8Array.from([...b, ...crc16(b)]); };
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const cfg = (id, cmd) => { const b = new Array(26).fill(0);
-    b[4] = 0x3F; b[5] = 0xB0 + (id & 15); b[8] = 28; b[9] = st.canal; b[14] = 3; b[18] = 45; b[24] = 1;
+    b[4] = 0x3F; b[5] = 0xBC; b[6] = 24; b[8] = 28; b[9] = st.canal; b[14] = 3; b[18] = 45; b[24] = 1;
     return mk(id, cmd, b); };
   const reply = u => {
     const id = u[0] | u[1] << 8, cmd = u[2];
