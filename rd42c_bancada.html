@@ -264,6 +264,16 @@ table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-nume
             </label>
             <p class="hint" id="senhaHint">O canal da senha é <span class="mono">senha mod 67</span>. Só é aceita pela serial local. Em outros rádios, a senha precisa ser igual para conversarem.</p>
           </div>
+          <div>
+            <label class="field">ID do módulo (0 a 2046; 0 = root)
+              <div class="row" style="flex-wrap:nowrap"><input id="inId" class="num" type="number" min="0" max="2046" placeholder="ID"><button class="btn warn" data-act="setId">Gravar (CA)</button></div>
+            </label>
+            <div class="row" style="margin-top:8px;gap:14px">
+              <label class="chk"><input type="checkbox" id="inMaskS"> repassar teste periódico à serial</label>
+              <label class="chk"><input type="checkbox" id="inMaskA"> responder comandos 0x02 a 0x0A dos nós</label>
+            </div>
+            <p class="hint">Comando 0xCA, só pela serial local. Grava o ID junto com a máscara acima e mantém o baud atual e o UID lido. As duas opções da máscara só valem no root. Cada rádio da rede precisa de um ID único; o root é o ID 0.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -594,7 +604,7 @@ function extractEvents(raw) {
 
 /* ---------- transporte ---------- */
 let link = null, rxBuf = [], rxRaw = [], rawTimer = null, waiter = null, queue = Promise.resolve();
-let localId = 0, demo = false;
+let localId = 0, demo = false, LOC = null;
 
 function onData(u8) {
   rxBuf.push(...u8); rxRaw.push(...u8);
@@ -747,7 +757,7 @@ async function readCfg() {
     : await request(frame(0, 0xE2, [0]), 0xE2, 'leitura local (E2)');
   if (!r || r.length < 31) return;
   const id = r[0] | r[1] << 8, canal = r[12];
-  if (!isRemote()) localId = id;
+  if (!isRemote()) { localId = id; LOC = { id, uid: r.slice(5, 9), baud: r[16], mask: r[27] }; $('#inId').value = id; $('#inMaskS').checked = !!(r[27] & 1); $('#inMaskA').checked = !!(r[27] & 2); }
   put('cId', id === 0 ? '0 (root)' : String(id));
   const ub = r.slice(5, 9), uhex = ub.map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
   const utag = String(+ub.map(b => b).join('')) ;                       // bytes em decimal, colados (formato da etiqueta)
@@ -850,6 +860,17 @@ async function setCanal() {
   if ($('#inCanal').value === '' || !(c >= 0 && c <= 66)) return toast('Canal deve ficar entre 0 e 66', true);
   const r = await request(frame(targetId(), 0xD9, [c]), 0xD9, 'forçar canal (D9)');
   if (r) { toast('Canal ' + c + ' aplicado, vale até reiniciar'); await readCfg(); }
+}
+async function setId() {
+  if (isRemote()) return toast('O ID só pode ser alterado no módulo local (escolha o alvo Local)', true);
+  if (!LOC) await readCfg(); if (!LOC) return;
+  const raw = $('#inId').value, v = Math.floor(+raw);
+  if (raw === '' || !(v >= 0 && v <= 2046)) return toast('O ID deve ficar entre 0 e 2046 (0 = root)', true);
+  const mask = ($('#inMaskS').checked ? 1 : 0) | ($('#inMaskA').checked ? 2 : 0);
+  if (v === LOC.id && mask === LOC.mask) return toast('Nada mudou: ID e máscara já são esses');
+  if (!confirm(`Gravar o ID ${v}${v === 0 ? ' (root)' : ''} neste módulo (hoje é ${LOC.id}${LOC.id === 0 ? ', root' : ''})?\nO baud (${BAUDS[LOC.baud] || LOC.baud}) e o UID são mantidos.\nDois rádios com o mesmo ID na rede causam conflito.`)) return;
+  const r = await request(frame(v, 0xCA, [0, 0, ...LOC.uid, mask, 0, 0, LOC.baud]), 0xCA, 'configurar rádio (CA)');
+  if (r) { toast('ID gravado: ' + v); await sleep(300); await readCfg(); }
 }
 async function setSenha() {
   const v = Math.floor(+$('#inSenha').value);
@@ -1242,7 +1263,7 @@ $$('#ferrSeg button').forEach(b => b.onclick = () => {
 swEstimate(); swRender();
 
 /* ---------- ações e abas ---------- */
-const ACT = { readCfg, readLora, writeLora, readClass, writeClass, readNoise, readRssi, readDiag, readAll, setCanal, setSenha, trace,
+const ACT = { readCfg, readLora, writeLora, readClass, writeClass, readNoise, readRssi, readDiag, readAll, setCanal, setSenha, setId, trace,
   clearGraph() { topo.paths = []; drawGraph(); } };
 $$('[data-act]').forEach(b => b.onclick = () => ACT[b.dataset.act]());
 $$('#tabs button').forEach(b => b.onclick = () => {
@@ -1258,12 +1279,13 @@ function fakeRadio() {
   const mk = (id, cmd, body) => { const b = [id & 255, id >> 8, cmd, ...body]; return Uint8Array.from([...b, ...crc16(b)]); };
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const cfg = (id, cmd) => { const b = new Array(26).fill(0);
-    b[4] = 0x3F; b[5] = 0xBC; b[6] = 24; b[8] = 28; b[9] = st.canal; b[14] = 3; b[18] = 45; b[24] = 1;
+    b[4] = 0x3F; b[5] = 0xBC; b[6] = 24; b[8] = 28; b[9] = st.canal; b[14] = 3; b[18] = 45; b[24] = st.mask ?? 1;
     return mk(id, cmd, b); };
   const reply = u => {
     const id = u[0] | u[1] << 8, cmd = u[2];
     switch (cmd) {
-      case 0xE2: return cfg(0, 0xE2);
+      case 0xE2: return cfg(st.id || 0, 0xE2);
+      case 0xCA: st.id = id; st.mask = u[9]; return cfg(id, 0xCA);
       case 0xD4: return cfg(id, 0xD4);
       case 0xD6: if (u[3] === 1) { [st.pot, st.bw, st.sf, st.cr] = [u[4], u[5], u[6], u[7]]; return mk(id, 0xD6, [1, u[4], u[5], u[6], u[7]]); }
                  return mk(id, 0xD6, [0, st.pot, st.bw, st.sf, st.cr, 0xED]);
