@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1116">
+<title>LoRa Mesh Workbench</title>
+<style>
+
+:root{
+  --bg:#0e1116; --s1:#131820; --s2:#181e27; --s3:#1e2530; --line:#222a35; --line2:#2d3745;
+  --txt:#e6e9ef; --mut:#8d97a6; --dim:#5f6b7b;
+  --acc:#5cc2b0; --tx:#7aa5e8; --rx:#6fcf9f; --warn:#d9a94a; --err:#e0707a;
+  --r:10px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --logo:#eef1f6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-text-size-adjust:100%}
+body{min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+
+/* ---------- topo ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
+.back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.back:hover{color:var(--txt);border-color:var(--acc)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;color:var(--logo)}
+.brand .mark{width:32px;height:32px;flex:none}
+.brand .word{height:14px;width:auto;aspect-ratio:1180/250;display:none}
+.brand .sep{width:1px;height:18px;background:var(--line2);display:none}
+.brand .prod{font-weight:600;color:var(--txt);white-space:nowrap}
+.brand .prod small{display:block;font-weight:500;font-size:11px;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+@media(min-width:560px){.brand .word,.brand .sep{display:block}.brand .prod small{display:none}}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--s1);font-size:13px;color:var(--mut);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.chip.on{color:var(--txt)}
+.chip.on i{background:var(--acc)}
+.chip.demo i{background:var(--warn)}
+
+/* ---------- layout ---------- */
+.wrapOLD{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px max(16px,env(safe-area-inset-left)) 90px;max-width:1500px;margin:0 auto}
+@media(min-width:1040px){.wrapOLD{grid-template-columns:minmax(0,1fr) 420px;padding-bottom:24px;align-items:start}}
+.col{display:grid;gap:16px;min-width:0}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card h3{margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+
+/* ---------- controles ---------- */
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{white-space:nowrap;appearance:none;border:1px solid var(--line2);background:var(--s2);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:550;min-height:40px}
+.btn:hover:not(:disabled){border-color:var(--mut)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.pri{background:var(--acc);color:#0a1613;border-color:var(--acc)}
+.btn.pri:hover:not(:disabled){border-color:var(--txt)}
+.btn.warn{border-color:#5a4a26;color:var(--warn)}
+.btn.sm{padding:4px 10px;min-height:30px;font-size:12.5px;border-radius:7px}
+.btn.ghost{background:transparent}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+.field{display:grid;gap:5px;font-size:12px;color:var(--mut)}
+.field input,.field select,.inp{min-width:0;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;font-size:14px;color:var(--txt);min-height:40px;width:100%;outline:none}
+.field input:focus,.field select:focus,.inp:focus{border-color:var(--acc)}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--mut);font-weight:550}
+.seg button.on{background:var(--s3);color:var(--txt)}
+.hint{font-size:12.5px;color:var(--dim);line-height:1.5;margin:10px 0 0}
+.hint b{color:var(--mut);font-weight:600}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);min-height:40px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+
+/* ---------- abas ---------- */
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px;background:var(--s1);border:1px solid var(--line);border-radius:10px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:transparent;color:var(--mut);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:550;font-size:14px;white-space:nowrap}
+.tabs button.on{background:var(--s3);color:var(--txt)}
+.tab{display:none;gap:16px}.tab.on{display:grid}
+.ferr{display:none;gap:16px}.ferr.on{display:grid}
+.pbar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.swg{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
+.swc{display:flex;flex-direction:column;align-items:center;justify-content:center;height:40px;border-radius:6px;background:var(--s3);color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;border:1px solid transparent;line-height:1.1}
+.swc small{font-size:9px;opacity:.85}
+.swc.ok{color:#0e1116;font-weight:600}
+.swc.bad{background:none;border:1px dashed var(--mut)}
+.swc.cur{border-color:var(--txt);box-shadow:0 0 0 1px var(--txt) inset;color:var(--txt)}
+.swc.orig{outline:2px solid var(--tx);outline-offset:1px}
+.rank{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;font-size:14px;color:var(--txt)}
+.rank span:nth-child(3n){text-align:right;color:var(--mut)}
+
+/* ---------- valores ---------- */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
+.big{font-size:42px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;font-weight:500;color:var(--mut);margin-left:6px;letter-spacing:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line2);color:var(--mut);text-transform:none;letter-spacing:0}
+.badge.acc{color:var(--acc);border-color:#2d5a52}
+.badge.warn{color:var(--warn);border-color:#5a4a26}
+.band{position:relative;height:6px;border-radius:99px;background:var(--s3);margin:20px 0 6px}
+.band .gap{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--line2)}
+.band .pin{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid var(--s1);transform:translate(-50%,-50%)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.meter{display:grid;grid-template-columns:44px 1fr 74px;gap:10px;align-items:center;font-size:13px;margin:10px 0}
+.meter .bar{height:6px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter .bar i{display:block;height:100%;width:0;background:var(--acc)}
+.meter span:first-child{color:var(--mut)}.meter span:last-child{text-align:right}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.tri div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 4px}
+.tri small{display:block;color:var(--dim);font-size:11px;margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
+.tri b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- rota / gráficos ---------- */
+.graph{background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.graph svg{display:block;width:100%;min-width:440px;height:auto;max-height:420px}
+.graph .edge{stroke:var(--line2);stroke-width:2;fill:none}
+.graph .edge.cur{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.graph .node circle{fill:var(--s3);stroke:var(--line2);stroke-width:2}
+.graph .node.cur circle{stroke:var(--acc)}
+.graph .node.root circle{fill:var(--acc);stroke:var(--acc)}
+.graph text{fill:var(--txt);font-size:13px;text-anchor:middle;font-family:var(--sans);font-weight:600}
+.graph .node.root text{fill:#0a1613}
+.graph .lbl,.graph .node.root .lbl{fill:var(--dim);font-size:11px;font-weight:500}
+.plot{background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.plot svg{display:block;width:100%;height:auto}
+.plot .grid-l{stroke:var(--line);stroke-width:1}
+.plot .ax{fill:var(--dim);font-size:11px;font-family:var(--sans)}
+.plot .l1{stroke:var(--acc);stroke-width:2;fill:none}
+.plot .l2{stroke:var(--tx);stroke-width:2;fill:none}
+.empty{padding:36px 16px;text-align:center;color:var(--dim);font-size:14px;line-height:1.5}
+.trace{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--line);color:var(--mut)}
+.trace:first-child{border-top:0}.trace b{color:var(--txt)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto}
+.det{margin-top:10px;font-size:13px;color:var(--mut)}
+.det summary{cursor:pointer;color:var(--mut);font-weight:550}
+.det ol{padding-left:20px;line-height:1.65;margin:8px 0 0}
+.det b{color:var(--txt);font-weight:600}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stat div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.stat small{display:block;color:var(--dim);font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.stat b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--s3);border:1px solid var(--line2);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:92vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:#6a3a40;color:var(--err)}
+@media(max-width:700px){#spec,#cPlot{overflow-x:auto}#spec svg,#cPlot svg{min-width:760px}}
+.curbar{min-height:24px;font:13px/1.5 var(--mono);color:var(--txt);margin-bottom:6px;word-break:break-word}
+#spec{touch-action:pan-y;user-select:none;cursor:crosshair}
+.rest{display:grid;gap:16px}
+.wrap{display:grid;gap:16px;padding:16px max(16px,env(safe-area-inset-left)) 40px;max-width:1280px;margin:0 auto}
+.tab{gap:16px}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+.drop{border:1px dashed var(--line2);border-radius:10px;padding:26px 16px;text-align:center;color:var(--mut);background:var(--bg)}
+.drop.over{border-color:var(--acc);color:var(--txt)}
+.warnbox{background:#2a2312;border:1px solid #5a4a26;color:var(--warn);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:8px;line-height:1.45}
+.inp.sm{min-height:34px;padding:5px 8px;font-size:13px;border-radius:7px}
+.inp.miss{border-color:var(--warn)}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line2)}
+.tag.ok{color:var(--rx);border-color:#2d5a45}.tag.mid{color:var(--warn);border-color:#5a4a26}.tag.bad{color:var(--err);border-color:#6a3a40}.tag.nd{color:var(--dim)}
+.chipx{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid var(--line2);border-radius:999px;font-size:13px;color:var(--mut)}
+.chipx button{border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px}
+.swc.xcl{background:none;border:1px solid var(--err);color:var(--err);text-decoration:line-through}
+.swc.orig{outline:2px solid var(--acc);outline-offset:1px}
+.logbox{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:240px;overflow:auto;font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-all;margin:0;color:var(--mut)}
+.top .row{gap:8px}
+.chip .i,.chip i{flex:none}
+@media(max-width:560px){.top{flex-wrap:wrap}.chip{font-size:12px;padding:5px 10px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logo-mark" viewBox="42 24 552 552" fill="currentColor"><path d="M590.1,298.2 c0,63.9-22.08,122.63-59.03,168.99c-4.75-14.7-17-26.02-32.24-29.43c29.92-38.55,47.73-86.97,47.73-139.57 c0-72.5-33.86-137.08-86.64-178.8L326.54,495.31c-0.93,2.62-4.61,2.65-5.58,0.05L179.11,118.23 C125.49,159.9,90.99,225.04,90.99,298.2c0,125.82,101.98,227.81,227.79,227.81c46.97,0,90.63-14.22,126.89-38.6 c2.4,15.59,12.94,28.49,27.16,34.18c-43.76,30.25-96.83,47.96-154.05,47.96c-149.86,0-271.33-121.49-271.33-271.35 c0-91.97,45.75-173.25,115.74-222.31l-16.53-43.98c27.4-5.79,45.48,7.65,56.19,20.9c8.75,10.8,12.59,21.49,12.59,21.49 l6.33,17.74L322.25,374.1c0.36,1.04,1.85,1,2.16-0.06l42.93-144.21l-61.85-0.09c-8,0-15.13-5.03-17.81-12.59l-14.05-39.73 l107.99-0.5c0,0,25.45-76.32,25.76-77.2c1.14-3.47,2.35-6.74,3.63-9.88c6.74-16.62,14.98-28.54,23.58-37.11 c26.47-26.36,56.3-20.63,56.3-20.63l-15.72,44.33C544.68,125.59,590.1,206.59,590.1,298.2z"/><path d="M516.31,480.71 c0,14.99-12.13,27.14-27.14,27.14c-14.98,0-27.14-12.15-27.14-27.14c0-14.99,12.16-27.14,27.14-27.14 C504.17,453.58,516.31,465.73,516.31,480.71z"/></symbol><symbol id="logo-word" viewBox="688 196 1182 250" fill="currentColor"><path d="M865.23,435.17h-51.55l-20.95-58.21h-75.5l-20.95,58.21h-51.22L734.18,203h41.24L865.23,435.17z M777.42,335.38 l-22.62-62.2l-22.29,62.2H777.42z"/><path d="M1034.19,435.17H888.51V203h47.23v186.26h98.45V435.17z"/><path d="M1119.33,435.17h-47.56V203h47.56V435.17z"/><path d="M1340.18,394.92c-25.61,30.27-42.57,43.24-83.15,43.24c-68.85,0-101.11-56.54-101.11-119.07 c0-62.86,31.6-119.07,100.78-119.07c36.59,0,58.87,12.64,81.82,40.25l-33.59,32.93c-13.64-15.3-26.28-26.28-48.23-26.28 c-39.91,0-52.22,38.92-52.22,72.18c0,33.26,12.31,72.18,52.22,72.18c22.62,0,36.25-11.97,49.89-28.94L1340.18,394.92z"/><path d="M1418.34,435.17h-47.56V203h47.56V435.17z"/><path d="M1635.53,435.17h-38.25l-84.82-132.38v132.38h-47.56V203h38.58l84.48,132.38V203h47.56V435.17z"/><path d="M1769.23,437.83c-70.18,0-97.12-56.88-97.12-118.74c0-61.87,26.94-118.74,97.12-118.74s97.12,56.88,97.12,118.74 C1866.35,380.95,1839.41,437.83,1769.23,437.83z M1769.23,247.24c-41.91,0-49.23,38.25-49.23,71.84c0,33.59,7.32,71.84,49.23,71.84 s49.23-38.25,49.23-71.84C1818.46,285.49,1811.47,247.24,1769.23,247.24z"/></symbol></defs></svg>
+<header class="top">
+  <div class="brand">
+    <a class="back" href="index.html" title="Voltar para a página inicial">← Início</a>
+    <svg class="mark" aria-label="Alicino"><use href="#logo-mark"/></svg>
+    <svg class="word" viewBox="0 0 1180 250" aria-hidden="true"><use href="#logo-word"/></svg>
+    <span class="sep"></span>
+    <span class="prod">LoRa Mesh Workbench</span>
+  </div>
+  <div class="row">
+    <span class="chip" id="chipProj"><i></i><span id="chipProjTxt">Projeto sem nome</span></span>
+    <span class="chip" id="chipT"><i></i><span id="chipTTxt">TinySA desconectado</span></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-t="proj" class="on">Projeto</button>
+    <button data-t="med">Medições</button>
+    <button data-t="plan">Planejamento</button>
+  </nav>
+
+  <!-- ===== PROJETO ===== -->
+  <section class="tab on" id="t-proj">
+    <div class="card">
+      <h3>Projeto</h3>
+      <div class="grid g2">
+        <label class="field">Nome do projeto<input id="pName" value="Projeto sem nome"></label>
+        <label class="field">Nome da localização<input id="pLoc" placeholder="ex.: Aeroporto de Guarulhos, Terminal 2"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn pri" id="bSave">Salvar arquivo do projeto</button>
+        <button class="btn" id="bOpen">Abrir projeto</button>
+        <input type="file" id="fOpen" accept=".json,application/json" style="display:none">
+        <button class="btn warn" id="bNew">Novo projeto</button>
+        <button class="btn ghost" id="bDemo">Carregar exemplo simulado</button>
+      </div>
+      <p class="hint">O arquivo do projeto (JSON) leva as medições, as exclusões, os parâmetros e as redes com as senhas. Uma cópia também fica guardada neste navegador, mas o arquivo é o que vale: baixe-o ao terminar. O exemplo simulado serve só para conhecer a ferramenta; os dados são inventados.</p>
+    </div>
+  </section>
+
+  <!-- ===== MEDIÇÕES ===== -->
+  <section class="tab" id="t-med">
+    <div class="card">
+      <h3>Medições do projeto <span class="badge" id="msCount">0</span></h3>
+      <div id="msWarn"></div>
+      <div class="tw" id="msTable"><div class="empty">Nenhuma medição ainda.</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Trazer medições</h3>
+      <div class="row" id="srcSeg" style="margin-bottom:14px">
+        <button class="btn on" data-s="imp">Importar CSV</button>
+        <button class="btn" data-s="cap">Capturar com o TinySA</button>
+      </div>
+
+      <div id="s-imp">
+        <div class="drop" id="drop">
+          <div>Solte aqui os arquivos CSV do TinySA ou</div>
+          <div class="row" style="justify-content:center;margin-top:10px">
+            <button class="btn pri" id="bImp">Escolher arquivos</button>
+            <input type="file" id="fImp" accept=".csv,.txt,text/csv" multiple style="display:none">
+          </div>
+        </div>
+        <p class="hint">Aceita o CSV do próprio aparelho (separador <span class="mono">;</span>) e o gerado pela página de captura, que traz RBW, atenuação e local nos comentários. Se o arquivo não trouxer o RBW, preencha na tabela abaixo: ele é usado para comparar arquivos.</p>
+      </div>
+
+      <div id="s-cap" style="display:none">
+        <div class="row">
+          <span class="badge" id="capBadge">desconectado</span>
+          <button class="btn pri" id="bCSerial">Conectar (Web Serial, PC)</button>
+          <button class="btn pri" id="bCUsb">Conectar (USB, celular)</button>
+          <button class="btn warn" id="bCOff" style="display:none">Desconectar</button>
+        </div>
+        <p class="hint" id="capInfo">No computador, use Web Serial (Chrome ou Edge). No Android, use o botão USB com cabo OTG e diga ao Android que nenhum app deve abrir o aparelho. Conectado, a aba Planejamento ganha o botão "Ao vivo".</p>
+        <div class="grid g3" style="align-items:end;margin-top:12px">
+          <label class="field">De (MHz)<input id="cA" type="number" value="902"></label>
+          <label class="field">Até (MHz)<input id="cB" type="number" value="928"></label>
+          <label class="field">Pontos<input id="cN" type="number" value="1000"></label>
+          <label class="field">RBW (auto ou 0,2 a 850 kHz; vazio = não mexer)<input id="cRbw" placeholder="ex.: 100"></label>
+          <label class="field">Atenuação (auto ou 0 a 31 dB; vazio = não mexer)<input id="cAtt" placeholder="ex.: 0"></label>
+          <label class="field">Local da medição<input id="cLoc" placeholder="ex.: pátio, sala 2"></label>
+          <label class="field">Varreduras<input id="cReps" type="number" value="20" min="1" max="2000"></label>
+          <label class="field">Guardar como
+            <select id="cWhat"><option value="max">Máximo acumulado (max hold)</option><option value="mean">Média</option></select></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn pri" id="bCRun" disabled>Iniciar captura</button>
+          <button class="btn" id="bCStop" disabled>Parar</button>
+          <button class="btn" id="bCAdd" disabled>Adicionar às medições</button>
+          <span id="cSt" class="hint" style="margin:0"></span>
+        </div>
+        <p class="hint">Cada varredura de 1000 pontos leva uns 2,3 s. Quanto mais varreduras, melhor o max hold pega interferência intermitente. Usa o comando <span class="mono">scanraw</span>, que aceita mais de 450 pontos.</p>
+        <div class="plot" id="cPlot" style="margin-top:8px"><div class="empty">Conecte o TinySA e inicie a captura.</div></div>
+        <div class="legend"><span><i style="background:var(--err)"></i>máximo acumulado</span><span><i style="background:var(--acc)"></i>média</span><span><i style="background:var(--dim)"></i>última</span></div>
+        <pre id="cLog" class="logbox" style="margin-top:10px"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PLANEJAMENTO ===== -->
+  <section class="tab" id="t-plan">
+    <div class="card">
+      <h3>Espectro e canais do módulo <span class="badge" id="espBadge">–</span></h3>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn sm" id="zIn">Aproximar +</button>
+        <button class="btn sm" id="zOut">Afastar −</button>
+        <button class="btn sm" id="zAll">Faixa toda</button>
+        <span class="hint mono" id="zInfo" style="margin:0"></span>
+        <span style="flex:1"></span>
+        <label class="chk"><input type="checkbox" id="liveMax"> Max Hold</label>
+        <label class="chk" style="gap:6px">Pontos <select id="liveN" class="inp sm" style="width:84px"><option>100</option><option>200</option><option>300</option><option selected>450</option><option>500</option><option>750</option><option>1000</option></select></label>
+        <button class="btn sm" id="bHide">Ocultar painéis abaixo</button>
+        <button class="btn sm pri" id="bLive" disabled title="Conecte o TinySA na aba Medições">Ao vivo</button>
+      </div>
+      <div class="curbar" id="specTip">Passe o mouse sobre o gráfico para ver a frequência exata. Roda do mouse aproxima; arrastar move.</div>
+      <div class="plot" id="spec"></div>
+      <div class="legend" id="specLeg"></div>
+      <p class="hint">Na faixa abaixo do gráfico, cada quadrado é um canal do módulo (largura de 250 kHz). Clique para excluir ou incluir.</p>
+    </div>
+
+    <div id="planRest" class="rest">
+    <div class="card">
+      <h3>Canais <span class="row"><button class="btn sm ghost" id="bExClear">Limpar exclusões</button></span></h3>
+      <div class="swg" id="grid"></div>
+      <div class="legend">
+        <span><i style="background:var(--rx)"></i>limpo</span><span><i style="background:var(--warn)"></i>perto do limite</span><span><i style="background:var(--err)"></i>poluído</span>
+        <span><i style="background:var(--s3)"></i>sem medição</span><span><i style="background:none;border:1px solid var(--err)"></i>excluído</span>
+      </div>
+      <p class="hint">Toque num canal para excluí-lo ou incluí-lo. A cor mostra o excesso médio acima do piso, na janela de 250 kHz do canal.</p>
+      <div class="row" style="margin-top:12px">
+        <label class="field" style="width:110px">Excluir de (MHz)<input id="exA" type="number" step="0.001" placeholder="903.000"></label>
+        <label class="field" style="width:110px">até (MHz)<input id="exB" type="number" step="0.001" placeholder="904.500"></label>
+        <button class="btn" id="bExAdd" style="align-self:end">Excluir faixa</button>
+      </div>
+      <div class="row" id="exChips" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Parâmetros do planejamento</h3>
+      <div class="grid g3">
+        <label class="field">Excesso que conta como poluído (dB)<input id="pThr" type="number" min="0" step="0.5" value="6"></label>
+        <label class="field">Folga mínima entre redes (canais)<input id="pGuard" type="number" min="0" max="10" step="1" value="0"></label>
+        <label class="field">Dígitos da senha (2 a 9)<input id="pPwd" type="number" min="2" max="9" step="1" value="9"></label>
+        <label class="field">Canais sem medição
+          <select id="pUnm"><option value="permitir">Permitir</option><option value="evitar">Evitar</option></select></label>
+      </div>
+      <p class="hint">Pontuação do canal: potência média (linear) na janela da largura da rede, menos o piso mediano de cada medição, com a média entre as medições. Ordem de decisão: evitar canais poluídos, depois deixar as redes o mais afastadas possível e, por fim, preferir o menor ruído. Duas redes só ficam perto se a distância entre as frequências for maior ou igual à metade da soma das larguras mais a folga.</p>
+    </div>
+
+    <div class="card">
+      <h3>Redes <span class="row"><span class="badge" id="netCount">0</span></span></h3>
+      <div class="row" style="margin-bottom:12px">
+        <label class="field" style="width:90px">Quantas<input id="nNew" type="number" min="1" max="67" value="5"></label>
+        <button class="btn" id="bNetMake" style="align-self:end">Criar redes</button>
+        <button class="btn" id="bNetAdd" style="align-self:end">Adicionar uma</button>
+        <button class="btn pri" id="bPlan" style="align-self:end">Planejar</button>
+        <button class="btn" id="bPwd" style="align-self:end">Novas senhas</button>
+        <button class="btn" id="bRep" style="align-self:end" disabled>Baixar relatório CSV</button>
+        <button class="btn warn" id="bNetClear" style="align-self:end">Excluir todas</button>
+      </div>
+      <div id="planWarn"></div>
+      <div class="tw" id="netTable"><div class="empty">Crie as redes que você precisa e clique em Planejar.</div></div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="xlsFmt" checked> Relatório no formato do Excel em português (separador ; e vírgula decimal)</label>
+      <p class="hint">O canal do módulo vem da senha (senha mod 67). Se você digitar uma senha, ela fixa o canal; se travar um canal, o programa gera uma senha para ele. Coluna "Excesso": quanto o canal está acima do piso nas medições.</p>
+    </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (x, d = 1) => x == null || !Number.isFinite(x) ? '–' : x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const nominal = c => c <= 18 ? 902.5 + 0.25 * c : 915.5 + 0.25 * (c - 19);        // MHz
+const CH = Array.from({ length: 67 }, (_, i) => i);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastT;
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 3500); }
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const COLORS = ['#7aa5e8', '#5cc2b0', '#d9a94a', '#c68be0', '#e0707a', '#6fcf9f', '#e0a070', '#8fb0c0'];
+
+/* ================= estado ================= */
+let uid = 1;
+const S = { name: 'Projeto sem nome', loc: '', ms: [], excl: [], exR: [], p: { thr: 6, guard: 0, unm: 'permitir', seed: 1, pwdLen: 9 }, nets: [] };
+let ver = 0, scCache = { k: '', v: {} };
+const median = a => { const s = Float64Array.from(a).sort(); const n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const floorOf = m => m._fl ?? (m._fl = median(m.l));
+
+/* ================= leitura de CSV ================= */
+function parseRbw(s) {
+  if (!s) return null; const m = /([\d.,]+)\s*(k?hz|mhz)?/i.exec(s); if (!m || /auto/i.test(s)) return null;
+  const v = parseFloat(m[1].replace(',', '.')); if (!Number.isFinite(v)) return null;
+  const u = (m[2] || 'khz').toLowerCase(); return u === 'hz' ? v / 1000 : u === 'mhz' ? v * 1000 : v;
+}
+function parseCsv(text, fname) {
+  const meta = {}, F = [], L = []; let date = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    if (line[0] === '#') {
+      const body = line.slice(1).trim(), m = /^([A-Za-z_]+)\s*[:=]\s*(.*)$/.exec(body);
+      if (m && !/^\d{4}-\d\d-\d\d/.test(body)) meta[m[1].toLowerCase()] = m[2].trim();
+      else if (/^\d{4}-\d\d-\d\d/.test(body)) date = body;
+      continue;
+    }
+    let p, dec = false;
+    if (line.includes(';')) { p = line.split(';'); dec = true; } else if (line.includes('\t')) { p = line.split('\t'); dec = true; } else p = line.split(',');
+    if (p.length < 2) continue;
+    const a = parseFloat(dec ? p[0].replace(',', '.') : p[0]), b = parseFloat(dec ? p[1].replace(',', '.') : p[1]);
+    if (Number.isFinite(a) && Number.isFinite(b)) { F.push(a); L.push(b); }
+  }
+  if (F.length < 20) throw new Error('poucos pontos numéricos (' + F.length + ')');
+  const mx = Math.max(...F), k = mx < 1e4 ? 1e6 : mx < 1e7 ? 1e3 : 1;
+  const idx = F.map((_, i) => i).sort((i, j) => F[i] - F[j]); const f = [], l = [];
+  idx.forEach(i => { const hz = Math.round(F[i] * k); if (!f.length || hz > f[f.length - 1]) { f.push(hz); l.push(Math.round(L[i] * 100) / 100); } });
+  const rbw = parseRbw(meta.rbw_atual) ?? parseRbw(meta.rbw_definido);
+  const att = (meta.att_atual || meta.att_definido || '').replace(/nao alterado/i, '');
+  return { file: fname, local: meta.local || '', date, rbw, att, method: meta.metodo || '', sweeps: meta.varreduras || '', f, l };
+}
+function addMeasurement(o) { S.ms.push({ id: uid++, on: true, ...o }); }
+async function importFiles(files) {
+  let ok = 0;
+  for (const f of files) { try { addMeasurement(parseCsv(await f.text(), f.name)); ok++; } catch (e) { toast(`${f.name}: ${e.message}`, true); } }
+  if (ok) { toast(ok + (ok > 1 ? ' medições importadas' : ' medição importada')); changed(); }
+}
+
+/* ================= pontuação dos canais ================= */
+function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+function winStat(m, fcHz, bwHz) {
+  const lo = fcHz - bwHz / 2, hi = fcHz + bwHz / 2; let i = lowerBound(m.f, lo), n = 0, s = 0;
+  for (; i < m.f.length && m.f[i] < hi; i++) { n++; s += Math.pow(10, m.l[i] / 10); }
+  return n >= 2 ? 10 * Math.log10(s / n) : null;
+}
+function score(c, bw) {
+  const k = ver + ':' + bw; if (scCache.k !== k) scCache = { k, v: {} };
+  if (scCache.v[c] !== undefined) return scCache.v[c];
+  let sum = 0, n = 0;
+  for (const m of S.ms) { if (!m.on) continue; const st = winStat(m, nominal(c) * 1e6, bw * 1e3); if (st == null) continue; sum += st - floorOf(m); n++; }
+  return scCache.v[c] = n ? { ex: sum / n, n } : { ex: null, n: 0 };
+}
+function isExcluded(c) {
+  if (S.excl.includes(c)) return true; const fc = nominal(c);
+  return S.exR.some(r => fc + 0.125 > r[0] && fc - 0.125 < r[1]);
+}
+const cls = ex => ex == null ? 'nd' : ex <= S.p.thr / 2 ? 'ok' : ex <= S.p.thr ? 'mid' : 'bad';
+
+/* ================= planejador ================= */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const cryptoRnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
+function lockedChannel(n) {
+  if (n.pwd !== '' && /^\d{1,9}$/.test(n.pwd)) return (+n.pwd) % 67;
+  return n.lock;
+}
+function plan() {
+  const nets = S.nets, N = nets.length, thr = S.p.thr, guard = S.p.guard;
+  if (!N) return toast('Crie as redes primeiro', true);
+  const lock = nets.map(lockedChannel);
+  const allowed = nets.map(n => CH.filter(c => !isExcluded(c) && !(S.p.unm === 'evitar' && score(c, n.bw).n === 0)));
+  const req = (i, j) => (nets[i].bw + nets[j].bw) / 2000 + guard * 0.25;
+  const feasible = (i, c, a) => { for (let j = 0; j < N; j++) if (j !== i && a[j] !== null && Math.abs(nominal(c) - nominal(a[j])) + 1e-9 < req(i, j)) return false; return true; };
+  const exOf = (i, c) => score(c, nets[i].bw).ex ?? 0;
+  const cost = a => {
+    let U = 0, P = 0, E = 0; const pts = [];
+    for (let i = 0; i < N; i++) { if (a[i] === null) { U++; continue; } const ex = exOf(i, a[i]); E += ex; if (ex > thr) P += 1 + (ex - thr) / 10; pts.push([nominal(a[i]), i]); }
+    pts.sort((x, y) => x[0] - y[0]); let ms = Infinity;
+    for (let k = 0; k + 1 < pts.length; k++) ms = Math.min(ms, pts[k + 1][0] - pts[k][0] - req(pts[k][1], pts[k + 1][1]));
+    return U * 1e6 + P * 1e3 - (ms === Infinity ? 0 : ms / 0.25) * 10 + E * 0.3;
+  };
+  const a = Array(N).fill(null);
+  nets.forEach((n, i) => { if (lock[i] !== null && lock[i] !== undefined) a[i] = lock[i]; });
+  const free = nets.map((_, i) => i).filter(i => a[i] === null).sort((i, j) => nets[j].bw - nets[i].bw);
+  for (const i of free) {                                   // início guloso: o canal mais afastado dos já escolhidos
+    let best = null, bs = -Infinity;
+    for (const c of allowed[i]) {
+      if (!feasible(i, c, a)) continue; let d = 1e9;
+      for (let j = 0; j < N; j++) if (a[j] !== null) d = Math.min(d, Math.abs(nominal(c) - nominal(a[j])));
+      const s = Math.min(d, 30) * 10 - exOf(i, c) * 0.3 - (exOf(i, c) > thr ? 1e4 : 0);
+      if (s > bs) { bs = s; best = c; }
+    }
+    a[i] = best;
+  }
+  const R = rng(S.p.seed); let cur = a.slice(), cc = cost(cur), best = cur.slice(), bc = cc;
+  const mv = free.filter(i => allowed[i].length);
+  if (mv.length) for (let it = 0; it < 30000; it++) {
+    const T = 20 * Math.pow(0.5 / 20, it / 30000), i = mv[Math.floor(R() * mv.length)], c = allowed[i][Math.floor(R() * allowed[i].length)];
+    if (c === cur[i] || !feasible(i, c, cur)) continue;
+    const old = cur[i]; cur[i] = c; const nc = cost(cur), d = nc - cc;
+    if (d <= 0 || R() < Math.exp(-d / T)) { cc = nc; if (cc < bc) { bc = cc; best = cur.slice(); } } else cur[i] = old;
+  }
+  const used = new Set(nets.map(n => n.pwd || n.pwdGen).filter(Boolean)); PWD_WARN = false;
+  nets.forEach((n, i) => {
+    n.ch = best[i]; n.fixed = lock[i] !== null && lock[i] !== undefined;
+    if (n.ch === null) { n.pwdGen = ''; return; }
+    if (n.pwd === '' && !(n.pwdGen && (+n.pwdGen) % 67 === n.ch && n.pwdGen.length === Math.min(9, Math.max(2, S.p.pwdLen || 9)))) n.pwdGen = genPwd(n.ch, used);
+  });
+  S.planned = true; changed(); toast(PWD_WARN ? 'Planejado. Com poucos dígitos faltaram senhas únicas: algumas ficaram com outro tamanho.' : 'Planejamento concluído', PWD_WARN);
+}
+function genPwd(ch, used) {
+  const len = Math.min(9, Math.max(2, S.p.pwdLen || 9)), lo = Math.pow(10, len - 1), hi = Math.pow(10, len) - 1;
+  const k0 = Math.ceil((lo - ch) / 67), k1 = Math.floor((hi - ch) / 67), cand = [];
+  if (k1 - k0 < 5000) { for (let k = k0; k <= k1; k++) { const p = String(ch + 67 * k); if (!used.has(p)) cand.push(p); } }
+  else for (let t = 0; t < 1000 && cand.length < 1; t++) { const p = String(ch + 67 * (k0 + Math.floor(cryptoRnd() * (k1 - k0 + 1)))); if (!used.has(p)) cand.push(p); }
+  let p;
+  if (cand.length) p = cand[Math.floor(cryptoRnd() * cand.length)];
+  else { for (let v = ch; v <= 999999999; v += 67) if (!used.has(String(v))) { p = String(v); break; } PWD_WARN = true; }
+  used.add(p); return p;
+}
+let PWD_WARN = false;
+function newPasswords() {
+  const used = new Set(S.nets.map(n => n.pwd).filter(Boolean)); PWD_WARN = false;
+  S.nets.forEach(n => { n.pwdGen = n.ch === null || n.ch === undefined ? '' : genPwd(n.ch, used); });
+  changed(); toast(PWD_WARN ? 'Senhas geradas; com poucos dígitos algumas ficaram maiores.' : 'Senhas novas geradas', PWD_WARN);
+}
+const effPwd = n => n.pwd !== '' ? n.pwd : n.pwdGen;
+function reportCsv() {
+  const xls = $('#xlsFmt').checked, sep = xls ? ';' : ',', num = (x, d) => xls ? x.toFixed(d).replace('.', ',') : x.toFixed(d);
+  const q = s => /[;,"\n]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' : s;
+  let o = ['rotulo', 'canal', 'frequencia_mhz', 'bandwidth_khz', 'senha'].join(sep) + '\n';
+  S.nets.forEach(n => { if (n.ch == null) return; o += [q(n.label), n.ch, num(nominal(n.ch), 3), n.bw, effPwd(n)].join(sep) + '\n'; });
+  download(`rd42c-redes-${(S.name + (S.loc ? '-' + S.loc : '')).replace(/[^\w-]+/g, '_')}.csv`, '﻿' + o, 'text/csv');
+}
+
+/* ================= interface: medições ================= */
+function changed() {
+  ver++; renderAll(); save();
+}
+function renderAll() { renderMeas(); renderSpec(); renderNets(); renderChips(); }
+function renderChips() { $('#chipProjTxt').textContent = S.name + (S.loc ? ' · ' + S.loc : ''); if ($('#pName').value !== S.name) $('#pName').value = S.name; if ($('#pLoc').value !== S.loc) $('#pLoc').value = S.loc; }
+function renderMeas() {
+  $('#msCount').textContent = S.ms.length;
+  const w = [], on = S.ms.filter(m => m.on);
+  if (on.some(m => m.rbw == null)) w.push('Há medição sem RBW informado. Preencha na tabela.');
+  const rb = [...new Set(on.filter(m => m.rbw != null).map(m => m.rbw))];
+  if (rb.length > 1) w.push(`As medições ativas usam RBW diferentes (${rb.map(x => fmt(x, 0) + ' kHz').join(', ')}). O piso muda com o RBW; por isso a pontuação é feita em relação ao piso de cada arquivo, mas vale medir tudo com o mesmo RBW.`);
+  $('#msWarn').innerHTML = w.map(x => `<div class="warnbox">${esc(x)}</div>`).join('');
+  if (!S.ms.length) { $('#msTable').innerHTML = '<div class="empty">Nenhuma medição ainda. Importe um CSV, grave uma na aba Captura ou carregue o exemplo simulado na aba Projeto.</div>'; return; }
+  let h = '<table class="t"><thead><tr><th></th><th>Local</th><th>Arquivo</th><th>RBW (kHz)</th><th>Atenuação</th><th>Faixa (MHz)</th><th>Pontos</th><th>Piso (dBm)</th><th>Data</th><th></th></tr></thead><tbody>';
+  S.ms.forEach((m, i) => {
+    h += `<tr><td><input type="checkbox" data-mi="${m.id}" data-k="on" ${m.on ? 'checked' : ''} style="accent-color:${COLORS[i % COLORS.length]}"></td>` +
+      `<td><input class="inp sm" data-mi="${m.id}" data-k="local" value="${esc(m.local)}" placeholder="local" style="min-width:120px"></td>` +
+      `<td class="dim">${esc(m.file)}</td>` +
+      `<td><input class="inp sm num ${m.rbw == null ? 'miss' : ''}" data-mi="${m.id}" data-k="rbw" value="${m.rbw ?? ''}" placeholder="?" style="width:74px"></td>` +
+      `<td><input class="inp sm" data-mi="${m.id}" data-k="att" value="${esc(m.att)}" placeholder="–" style="width:70px"></td>` +
+      `<td>${fmt(m.f[0] / 1e6, 1)} a ${fmt(m.f[m.f.length - 1] / 1e6, 1)}</td><td>${m.f.length}</td><td>${fmt(floorOf(m), 1)}</td><td class="dim">${esc(m.date)}</td>` +
+      `<td><button class="btn sm ghost" data-del="${m.id}">Remover</button></td></tr>`;
+  });
+  $('#msTable').innerHTML = h + '</tbody></table>';
+}
+$('#msTable').addEventListener('change', e => {
+  const t = e.target, id = +t.dataset.mi; if (!id) return; const m = S.ms.find(x => x.id === id); if (!m) return;
+  const k = t.dataset.k; if (k === 'on') m.on = t.checked; else if (k === 'rbw') m.rbw = parseRbw(t.value) ?? (t.value.trim() === '' ? null : m.rbw); else m[k] = t.value.trim();
+  changed();
+});
+$('#msTable').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; S.ms = S.ms.filter(m => m.id !== +d.dataset.del); changed(); });
+$('#bImp').onclick = () => $('#fImp').click();
+$('#fImp').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+const drop = $('#drop');
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => importFiles([...e.dataTransfer.files]));
+
+/* ================= interface: espectro ================= */
+const V = { a: null, b: null, all: true };
+let G = null, rafId = 0;
+function fullRange() { let a = 902e6, b = 928e6; for (const m of S.ms) if (m.on) { a = Math.min(a, m.f[0]); b = Math.max(b, m.f[m.f.length - 1]); } return [a, b]; }
+function clampView() {
+  const [fa, fb] = fullRange();
+  if (V.all || V.a == null || !(V.b > V.a)) { V.a = fa; V.b = fb; V.all = true; return; }
+  let w = Math.min(Math.max(V.b - V.a, 100e3), fb - fa); if (w >= fb - fa - 1) { V.all = true; V.a = fa; V.b = fb; return; }
+  const a = Math.min(Math.max(V.a, fa), fb - w); V.a = a; V.b = a + w;
+}
+function niceStep(span) { const t = span / 1e6 / 10; for (const s of [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]) if (s >= t) return s; return 10; }
+function nearestVal(m, f) { const i = lowerBound(m.f, f); let k = i; if (i > 0 && (i >= m.f.length || Math.abs(m.f[i - 1] - f) < Math.abs(m.f[i] - f))) k = i - 1; return Math.abs(m.f[k] - f) > 200e3 ? null : m.l[k]; }
+function renderSpec() {
+  renderGrid(); clampView();
+  const ms = S.ms.filter(m => m.on), box = $('#spec'), a = V.a, b = V.b, lv = T.liveTr, lm = T.liveMx;
+  $('#espBadge').textContent = ms.length ? ms.length + (ms.length > 1 ? ' medições' : ' medição') : 'sem medições';
+  $('#zInfo').textContent = `${fmt(a / 1e6, 3)} a ${fmt(b / 1e6, 3)} MHz`;
+  const assigned = new Map(); S.nets.forEach((n, i) => { if (n.ch != null) assigned.set(n.ch, [...(assigned.get(n.ch) || []), i + 1]); });
+  const W = 1000, H = 340, L = 46, R = 10, Tp = 12, B = 58, pw = W - L - R, ph = H - Tp - B;
+  let mn = 1e9, mx = -1e9;
+  const vis = (f, l) => { for (let i = Math.max(0, lowerBound(f, a) - 1); i < f.length; i++) { if (l[i] < mn) mn = l[i]; if (l[i] > mx) mx = l[i]; if (f[i] > b) break; } };
+  ms.forEach(m => vis(m.f, m.l)); if (lv) vis(lv.f, lv.l); if (lm) vis(lm.f, lm.l);
+  if (mn > mx) { mn = -105; mx = -90; }
+  const lo = Math.floor((mn - 3) / 10) * 10, hi = Math.max(Math.ceil((mx + 3) / 10) * 10, lo + 10);
+  const X = f => L + (f - a) / (b - a) * pw, Y = v => Tp + (hi - v) / (hi - lo) * ph;
+  let s = `<svg viewBox="0 0 ${W} ${H}" id="specSvg" role="img" aria-label="Espectro"><defs><clipPath id="cp"><rect x="${L}" y="${Tp}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+  for (let v = hi; v >= lo; v -= 10) s += `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  const st = niceStep(b - a), dd = st < 0.1 ? 2 : st < 1 ? 1 : 0;
+  for (let f = Math.ceil(a / 1e6 / st - 1e-9) * st; f <= b / 1e6 + 1e-9; f += st) s += `<line x1="${X(f * 1e6)}" x2="${X(f * 1e6)}" y1="${Tp + ph}" y2="${Tp + ph + 3}" stroke="#2d3745"/><text class="ax" x="${X(f * 1e6)}" y="${H - 8}" text-anchor="middle">${f.toFixed(dd).replace('.', ',')}</text>`;
+  s += '<g clip-path="url(#cp)">';
+  let strip = '';
+  for (const c of CH) {
+    const fc = nominal(c) * 1e6; if (fc + 125e3 < a || fc - 125e3 > b) continue;
+    const x0 = X(fc - 125e3), w = Math.max(1, X(fc + 125e3) - x0), sc = score(c, 250), ex = isExcluded(c), xm = x0 + w / 2;
+    if (c % 2 === 0) s += `<rect x="${x0.toFixed(1)}" y="${Tp}" width="${w.toFixed(1)}" height="${ph}" fill="#fff" opacity=".035"/>`;
+    if (ex) s += `<rect x="${x0.toFixed(1)}" y="${Tp}" width="${w.toFixed(1)}" height="${ph}" fill="#e0707a" opacity=".16"/>`;
+    if (assigned.has(c)) s += `<rect x="${x0.toFixed(1)}" y="${Tp}" width="${w.toFixed(1)}" height="${ph}" fill="#5cc2b0" opacity=".2"/><line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${Tp}" y2="${Tp + ph}" stroke="#5cc2b0" stroke-width="1.5"/>` +
+      `<text x="${xm.toFixed(1)}" y="${Tp + 12}" fill="#5cc2b0" font-size="12" font-weight="700" text-anchor="middle" style="paint-order:stroke;stroke:#0e1116;stroke-width:3px">${assigned.get(c).join(',')}</text>`;
+    const x0c = Math.max(L, x0), x1c = Math.min(L + pw, x0 + w);
+    if (x1c > x0c) { strip += `<rect data-c="${c}" x="${x0c.toFixed(1)}" y="${Tp + ph + 6}" width="${Math.max(1, x1c - x0c - 1).toFixed(1)}" height="18" fill="${ex ? '#0e1116' : ({ ok: '#6fcf9f', mid: '#d9a94a', bad: '#e0707a', nd: '#2a3340' })[cls(sc.ex)]}" stroke="${ex ? '#e0707a' : 'none'}" style="cursor:pointer"/>`;
+      if (w >= 18 && x1c - x0c >= 18) strip += `<text x="${((x0c + x1c) / 2).toFixed(1)}" y="${Tp + ph + 19}" font-size="10" text-anchor="middle" fill="${ex ? '#e0707a' : (cls(sc.ex) === 'nd' ? '#8d97a6' : '#0e1116')}" style="pointer-events:none">${c}</text>`; }
+  }
+  const path = (f, l) => { let d = '', first = true; for (let k = Math.max(0, lowerBound(f, a) - 1); k < f.length; k++) { d += (first ? 'M' : 'L') + X(f[k]).toFixed(1) + ' ' + Y(l[k]).toFixed(1); first = false; if (f[k] > b) break; } return d; };
+  ms.forEach(m => { const i = S.ms.indexOf(m); s += `<path d="${path(m.f, m.l)}" fill="none" stroke="${COLORS[i % COLORS.length]}" stroke-width="1.2" opacity=".9"/>`; });
+  if (lm) s += `<path d="${path(lm.f, lm.l)}" fill="none" stroke="#e0707a" stroke-width="1.2" opacity=".85"/>`;
+  if (lv) s += `<path d="${path(lv.f, lv.l)}" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+  s += '</g>' + strip + `<line id="specCur" x1="0" x2="0" y1="${Tp}" y2="${Tp + ph}" stroke="#e6e9ef" stroke-width="1" opacity="0" style="pointer-events:none"/>`;
+  box.innerHTML = s + '</svg>';
+  G = { a, b, L, pw, W };
+  $('#specLeg').innerHTML = S.ms.map((m, i) => m.on ? `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(m.local || m.file)}</span>` : '').join('') +
+    (lv ? '<span><i style="background:#fff"></i>ao vivo</span>' : '') + (lm ? '<span><i style="background:var(--err)"></i>Max Hold ao vivo</span>' : '');
+}
+function xToF(clientX) {
+  const svg = $('#specSvg'); if (!svg || !G) return null; const r = svg.getBoundingClientRect(), x = (clientX - r.left) / r.width * G.W;
+  return x < G.L || x > G.L + G.pw ? null : G.a + (x - G.L) / G.pw * (G.b - G.a);
+}
+function tipAt(clientX) {
+  const f = xToF(clientX); if (f == null) return;
+  let best = 0, bd = 1e12; CH.forEach(c => { const d = Math.abs(nominal(c) * 1e6 - f); if (d < bd) { bd = d; best = c; } });
+  const sc = score(best, 250), as = S.nets.map((n, i) => n.ch === best ? n.label || 'Rede ' + (i + 1) : null).filter(Boolean);
+  const lv = S.ms.filter(m => m.on).map(m => { const v = nearestVal(m, f); return v == null ? null : `${esc(m.local || m.file)}: ${fmt(v, 1)} dBm`; }).filter(Boolean);
+  if (T.liveTr) { const v = nearestVal(T.liveTr, f); if (v != null) lv.push(`ao vivo: ${fmt(v, 1)} dBm`); }
+  $('#specTip').innerHTML = `<b>${(f / 1e6).toFixed(3).replace('.', ',')} MHz</b> · canal mais próximo ${best} (${fmt(nominal(best), 3)} MHz) · excesso ${sc.ex == null ? 'sem medição' : (sc.ex >= 0 ? '+' : '') + fmt(sc.ex, 1) + ' dB'}${isExcluded(best) ? ' · <b>excluído</b>' : ''}${as.length ? ' · ' + esc(as.join(', ')) : ''}${lv.length ? '<br>' + lv.join(' · ') : ''}`;
+  const cur = $('#specCur'); if (cur) { const px = G.L + (f - G.a) / (G.b - G.a) * G.pw; cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('opacity', '.5'); }
+}
+function setView(a, b) { V.all = false; V.a = a; V.b = b; renderSpec(); }
+function zoomAt(fc, k) { clampView(); const w = (V.b - V.a) * k, a = fc - (fc - V.a) * k; setView(a, a + w); }
+$('#zIn').onclick = () => { clampView(); zoomAt((V.a + V.b) / 2, 0.5); };
+$('#zOut').onclick = () => { clampView(); zoomAt((V.a + V.b) / 2, 2); };
+$('#zAll').onclick = () => { V.all = true; renderSpec(); };
+$('#spec').addEventListener('wheel', e => { const f = xToF(e.clientX); if (f == null) return; e.preventDefault(); zoomAt(f, e.deltaY < 0 ? 0.8 : 1.25); }, { passive: false });
+let drag = null, moved = false;
+$('#spec').addEventListener('pointerdown', e => { if (e.button !== 0 || !G) return; drag = { x: e.clientX, a: V.a, b: V.b }; moved = false; });
+window.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) moved = true; if (!moved) return;
+  const r = $('#specSvg').getBoundingClientRect(), w = drag.b - drag.a; V.all = false; V.a = drag.a - dx / r.width * G.W / G.pw * w; V.b = V.a + w;
+  if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; renderSpec(); });
+});
+window.addEventListener('pointerup', () => { drag = null; setTimeout(() => moved = false, 0); });
+$('#spec').addEventListener('pointermove', e => { if (!drag || !moved) tipAt(e.clientX); });
+$('#spec').addEventListener('click', e => { if (moved) return; const r = e.target.closest('[data-c]'); if (r) toggleCh(+r.dataset.c); });
+function setLiveBtn() { const b = $('#bLive'); b.textContent = T.liveOn ? 'Parar ao vivo' : 'Ao vivo'; b.classList.toggle('on', !!T.liveOn); b.classList.toggle('pri', !T.liveOn); b.classList.toggle('warn', !!T.liveOn); b.disabled = !T.io; }
+async function liveToggle() {
+  if (T.liveOn) { T.liveOn = false; return; }
+  if (!T.io) return toast('Conecte o TinySA na aba Medições', true);
+  if (T.capRun) return toast('Há uma captura em andamento', true);
+  T.liveOn = true; T.liveMx = null; setLiveBtn();
+  try {
+    while (T.liveOn && T.io) {
+      clampView(); const a = Math.round(V.a), b = Math.round(V.b), n = +$('#liveN').value || 450;
+      const v = await scanRaw(a, b, n), f = v.map((_, i) => a + (b - a) * i / (n - 1));
+      if ($('#liveMax').checked) { if (T.liveMx && T.liveMx.a === a && T.liveMx.b === b && T.liveMx.l.length === n) T.liveMx.l = T.liveMx.l.map((x, i) => Math.max(x, v[i])); else T.liveMx = { a, b, f, l: v.slice() }; } else T.liveMx = null;
+      T.liveTr = { f, l: v }; renderSpec();
+    }
+  } catch (e) { toast('Ao vivo: ' + e.message, true); }
+  T.liveOn = false; T.liveTr = null; T.liveMx = null; setLiveBtn(); renderSpec();
+}
+$('#bLive').onclick = liveToggle;
+$('#bHide').onclick = () => { const r = $('#planRest'), h = r.style.display !== 'none'; r.style.display = h ? 'none' : ''; $('#bHide').textContent = h ? 'Mostrar painéis abaixo' : 'Ocultar painéis abaixo'; };
+function toggleCh(c) { const i = S.excl.indexOf(c); if (i >= 0) S.excl.splice(i, 1); else S.excl.push(c); changed(); }
+function renderGrid() {
+  const as = new Map(); S.nets.forEach((n, i) => { if (n.ch != null) as.set(n.ch, [...(as.get(n.ch) || []), i + 1]); });
+  $('#grid').innerHTML = CH.map(c => {
+    const sc = score(c, 250), ex = isExcluded(c), k = cls(sc.ex);
+    const bg = ex ? '' : ({ ok: 'var(--rx)', mid: 'var(--warn)', bad: 'var(--err)', nd: '' })[k];
+    return `<div class="swc${bg ? ' ok' : ''}${ex ? ' xcl' : ''}${as.has(c) ? ' orig' : ''}" data-g="${c}" style="${bg ? 'background:' + bg : ''};cursor:pointer" title="Canal ${c} · ${fmt(nominal(c), 3)} MHz · ${sc.ex == null ? 'sem medição' : 'excesso ' + fmt(sc.ex, 1) + ' dB'}">${c}<small>${as.has(c) ? 'R' + as.get(c).join(',') : fmt(nominal(c), 2)}</small></div>`;
+  }).join('');
+}
+$('#grid').addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g) toggleCh(+g.dataset.g); });
+$('#bExClear').onclick = () => { S.excl = []; S.exR = []; changed(); };
+$('#bExAdd').onclick = () => {
+  const a = parseFloat($('#exA').value.replace(',', '.')), b = parseFloat($('#exB').value.replace(',', '.'));
+  if (!(a > 800 && b > a && b < 1000)) return toast('Informe a faixa em MHz, por exemplo 903,000 até 904,500', true);
+  S.exR.push([a, b]); $('#exA').value = $('#exB').value = ''; changed();
+};
+function renderExChips() {
+  $('#exChips').innerHTML = S.exR.map((r, i) => `<span class="chipx">${fmt(r[0], 3)} a ${fmt(r[1], 3)} MHz <button data-rm="${i}" aria-label="remover">×</button></span>`).join('') +
+    (S.excl.length ? `<span class="hint" style="margin:0">Canais excluídos à mão: ${[...S.excl].sort((a, b) => a - b).join(', ')}</span>` : '') || '<span class="hint" style="margin:0">Nenhuma exclusão.</span>';
+}
+$('#exChips').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { S.exR.splice(+b.dataset.rm, 1); changed(); } });
+const _rc = renderChips; renderChips = function () { _rc(); renderExChips(); };
+
+/* ================= interface: redes ================= */
+function newNet(i) { return { label: 'Rede ' + (i + 1), bw: 125, lock: null, pwd: '', pwdGen: '', ch: null }; }
+function renderNets() {
+  $('#netCount').textContent = S.nets.length; $('#bRep').disabled = !S.nets.some(n => n.ch != null);
+  $('#pThr').value = S.p.thr; $('#pGuard').value = S.p.guard; $('#pUnm').value = S.p.unm; $('#pPwd').value = S.p.pwdLen || 9;
+  const w = [];
+  if (S.planned) {
+    const un = S.nets.filter(n => n.ch == null).length;
+    if (un) w.push(`${un} rede(s) ficaram sem canal: não cabem com a folga e as exclusões atuais. Reduza a folga, libere canais ou diminua o número de redes.`);
+    const pol = S.nets.filter(n => n.ch != null && (score(n.ch, n.bw).ex ?? 0) > S.p.thr).length;
+    if (pol) w.push(`${pol} rede(s) em canal acima do limite de excesso (${fmt(S.p.thr, 1)} dB): não havia canal limpo suficiente.`);
+    const unm = S.nets.filter(n => n.ch != null && score(n.ch, n.bw).n === 0).length;
+    if (unm) w.push(`${unm} rede(s) em canal sem medição. Meça a faixa completa ou mude "Canais sem medição" para Evitar.`);
+  }
+  if (!S.ms.some(m => m.on)) w.push('Sem medições ativas: o planejamento só considera as distâncias entre as redes.');
+  $('#planWarn').innerHTML = w.map(x => `<div class="warnbox">${esc(x)}</div>`).join('');
+  if (!S.nets.length) { $('#netTable').innerHTML = '<div class="empty">Crie as redes que você precisa e clique em Planejar.</div>'; return; }
+  let h = '<table class="t"><thead><tr><th>#</th><th>Rótulo</th><th>Largura</th><th>Travar canal</th><th>Senha</th><th>Canal</th><th>Frequência</th><th>Excesso</th><th></th></tr></thead><tbody>';
+  S.nets.forEach((n, i) => {
+    const sc = n.ch != null ? score(n.ch, n.bw) : null, ex = sc ? sc.ex : null, k = cls(ex);
+    const pw = effPwd(n);
+    h += `<tr><td>${i + 1}</td><td><input class="inp sm" data-ni="${i}" data-k="label" value="${esc(n.label)}" style="min-width:130px"></td>` +
+      `<td><select class="inp sm" data-ni="${i}" data-k="bw" style="width:96px"><option value="125" ${n.bw === 125 ? 'selected' : ''}>125 kHz</option><option value="250" ${n.bw === 250 ? 'selected' : ''}>250 kHz</option><option value="500" ${n.bw === 500 ? 'selected' : ''}>500 kHz</option></select></td>` +
+      `<td><input class="inp sm num" data-ni="${i}" data-k="lock" value="${n.lock ?? ''}" placeholder="–" style="width:64px"></td>` +
+      `<td><input class="inp sm mono" data-ni="${i}" data-k="pwd" value="${esc(n.pwd !== '' ? n.pwd : pw)}" placeholder="gerada" style="width:118px;${n.pwd !== '' ? '' : 'color:var(--mut)'}"></td>` +
+      `<td><b>${n.ch ?? '–'}</b></td><td>${n.ch != null ? fmt(nominal(n.ch), 3) + ' MHz' : '–'}</td>` +
+      `<td>${ex == null ? (n.ch != null ? '<span class="tag nd">sem medição</span>' : '–') : `<span class="tag ${k}">${ex >= 0 ? '+' : ''}${fmt(ex, 1)} dB</span>`}</td>` +
+      `<td><button class="btn sm ghost" data-ndel="${i}">Remover</button></td></tr>`;
+  });
+  $('#netTable').innerHTML = h + '</tbody></table>';
+}
+$('#netTable').addEventListener('change', e => {
+  const t = e.target, i = +t.dataset.ni; if (Number.isNaN(i) || t.dataset.ni === undefined) return; const n = S.nets[i], k = t.dataset.k, v = t.value.trim();
+  if (k === 'label') n.label = v; else if (k === 'bw') n.bw = +v;
+  else if (k === 'lock') { if (v === '') n.lock = null; else { const c = Math.floor(+v); if (!(c >= 0 && c <= 66)) { toast('Canal entre 0 e 66', true); return renderNets(); } n.lock = c; } }
+  else if (k === 'pwd') { if (v === '' || v === n.pwdGen) n.pwd = ''; else if (!/^\d{1,9}$/.test(v)) { toast('Senha: até 9 dígitos', true); return renderNets(); } else n.pwd = v; }
+  S.planned = false; changed();
+});
+$('#netTable').addEventListener('click', e => { const d = e.target.closest('[data-ndel]'); if (d) { S.nets.splice(+d.dataset.ndel, 1); S.planned = false; changed(); } });
+$('#bNetMake').onclick = () => { const n = Math.max(1, Math.min(67, Math.floor(+$('#nNew').value) || 1)); S.nets = Array.from({ length: n }, (_, i) => newNet(i)); S.planned = false; changed(); };
+$('#bNetAdd').onclick = () => { if (S.nets.length >= 67) return toast('No máximo 67 redes (uma por canal)', true); S.nets.push(newNet(S.nets.length)); S.planned = false; changed(); };
+$('#bNetClear').onclick = () => { if (!S.nets.length) return; if (!confirm('Excluir todas as ' + S.nets.length + ' redes?')) return; S.nets = []; S.planned = false; changed(); };
+$('#bPlan').onclick = plan; $('#bPwd').onclick = newPasswords; $('#bRep').onclick = reportCsv;
+[['#pThr', 'thr'], ['#pGuard', 'guard']].forEach(([id, k]) => $(id).onchange = e => { const v = +e.target.value; if (Number.isFinite(v) && v >= 0) S.p[k] = k === 'guard' ? Math.floor(v) : v; S.planned = false; changed(); });
+$('#pPwd').onchange = e => { const v = Math.floor(+e.target.value); S.p.pwdLen = Math.min(9, Math.max(2, Number.isFinite(v) ? v : 9)); if (S.nets.some(n => n.ch != null)) newPasswords(); else changed(); };
+$('#pUnm').onchange = e => { S.p.unm = e.target.value; S.planned = false; changed(); };
+
+/* ================= projeto ================= */
+const LS = 'rd42c-workbench-projeto';
+function toJson() {
+  return { app: 'rd42c-workbench', version: 1, name: S.name, loc: S.loc, savedAt: new Date().toISOString(), params: S.p, excl: S.excl, exR: S.exR,
+    nets: S.nets.map(({ label, bw, lock, pwd, pwdGen, ch }) => ({ label, bw, lock, pwd, pwdGen, ch })),
+    ms: S.ms.map(({ file, local, date, rbw, att, method, sweeps, on, f, l }) => ({ file, local, date, rbw, att, method, sweeps, on, f, l })) };
+}
+function fromJson(j) {
+  if (!j || j.app !== 'rd42c-workbench') throw new Error('não é um projeto do Workbench');
+  S.name = j.name || 'Projeto'; S.loc = j.loc || ''; S.p = { thr: 6, guard: 0, unm: 'permitir', seed: 1, pwdLen: 9, ...(j.params || {}) }; S.excl = j.excl || []; S.exR = j.exR || [];
+  S.nets = (j.nets || []).map(n => ({ label: n.label, bw: n.bw || 125, lock: n.lock ?? null, pwd: n.pwd || '', pwdGen: n.pwdGen || '', ch: n.ch ?? null }));
+  S.ms = (j.ms || []).map(m => ({ id: uid++, ...m, on: m.on !== false })); S.planned = S.nets.some(n => n.ch != null);
+}
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(toJson())); } catch (e) {} }, 400); }
+$('#pLoc').onchange = e => { S.loc = e.target.value.trim(); changed(); };
+$('#pName').onchange = e => { S.name = e.target.value.trim() || 'Projeto sem nome'; changed(); };
+$('#bSave').onclick = () => download(`${S.name.replace(/[^\w-]+/g, '_')}.rd42c-workbench.json`, JSON.stringify(toJson()), 'application/json');
+$('#bOpen').onclick = () => $('#fOpen').click();
+$('#fOpen').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { fromJson(JSON.parse(await f.text())); changed(); toast('Projeto aberto'); } catch (x) { toast('Não abriu: ' + x.message, true); } };
+$('#bNew').onclick = () => { if (!confirm('Começar um projeto novo? O atual será descartado (baixe o arquivo antes, se quiser guardar).')) return; Object.assign(S, { name: 'Projeto sem nome', loc: '', ms: [], excl: [], exR: [], nets: [], planned: false, p: { thr: 6, guard: 0, unm: 'permitir', seed: 1, pwdLen: 9 } }); changed(); };
+$('#bDemo').onclick = () => {
+  const mk = (seed, peaks, local) => { const R = rng(seed), f = [], l = []; for (let i = 0; i < 1000; i++) { const hz = Math.round(902e6 + i * 26e6 / 999); let p = Math.pow(10, -97.5 / 10) * (1 + (R() - .5) * .5);
+      for (const [c, w, a] of peaks) p += Math.pow(10, a / 10) * Math.exp(-Math.pow((hz / 1e6 - c) / w, 2)); f.push(hz); l.push(Math.round(10 * Math.log10(p) * 100) / 100); }
+    return { file: `simulado_${local}.csv`, local, date: new Date().toISOString().slice(0, 19).replace('T', ' '), rbw: 100, att: '0', method: 'simulado', sweeps: '', f, l }; };
+  S.ms.push({ id: uid++, on: true, ...mk(11, [[903.5, .08, -78], [906.3, .5, -86], [920.4, .12, -74], [924.0, .9, -88]], 'Exemplo A (simulado)') });
+  S.ms.push({ id: uid++, on: true, ...mk(23, [[903.6, .08, -82], [917.2, .3, -84], [920.3, .12, -80]], 'Exemplo B (simulado)') });
+  changed(); toast('Exemplo simulado carregado (dados inventados)');
+};
+
+/* ================= abas ================= */
+$$('#srcSeg button').forEach(b => b.onclick = () => { $$('#srcSeg button').forEach(x => x.classList.toggle('on', x === b)); $('#s-imp').style.display = b.dataset.s === 'imp' ? '' : 'none'; $('#s-cap').style.display = b.dataset.s === 'cap' ? '' : 'none'; });
+$$('#tabs button').forEach(b => b.onclick = () => { $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.tab').forEach(t => t.classList.toggle('on', t.id === 't-' + b.dataset.t)); });
+
+/* ================= captura do TinySA ================= */
+const T = { liveOn: false, liveTr: null, liveMx: null, capRun: false, io: null, buf: '', waiter: null, rawCap: null, port: null, writer: null, dev: null, info: '', acc: null, stop: false, meta: {} };
+const dec = new TextDecoder(), enc = new TextEncoder();
+const clog = t => { const p = $('#cLog'); p.textContent += t + '\n'; p.scrollTop = p.scrollHeight; };
+function onBytes(u8) { if (T.rawCap) for (const x of u8) T.rawCap.push(x); T.buf += dec.decode(u8, { stream: true }); if (T.waiter && T.buf.includes('ch> ')) { const w = T.waiter; T.waiter = null; w(); } }
+function cmd(text, timeout = 20000) {
+  T.buf = '';
+  return new Promise(async (res, rej) => {
+    const t = setTimeout(() => { T.waiter = null; rej(new Error('tempo esgotado: ' + text)); }, timeout);
+    T.waiter = () => { clearTimeout(t); res(); }; await T.io.write(enc.encode(text + '\r'));
+  }).then(() => T.buf.split(/\r?\n/).map(s => s.trim()).filter(s => s && s !== 'ch>' && s !== text));
+}
+function setConn(on, label) {
+  $('#chipTTxt').textContent = on ? 'TinySA conectado' : 'TinySA desconectado'; $('#chipT').classList.toggle('on', on);
+  $('#capBadge').textContent = on ? label : 'desconectado'; $('#capBadge').className = 'badge' + (on ? ' acc' : '');
+  ['bCSerial', 'bCUsb'].forEach(id => $('#' + id).style.display = on ? 'none' : ''); $('#bCOff').style.display = on ? '' : 'none'; $('#bCRun').disabled = !on; setLiveBtn();
+}
+async function ready(label) {
+  clog(label);
+  try { await new Promise((r, j) => { T.waiter = r; setTimeout(() => j(), 800); T.io.write(enc.encode('\r')); }); } catch (e) { T.waiter = null; }
+  const v = await cmd('version'); T.info = v.join(' '); clog(v.join('\n')); setConn(true, v[0] || label);
+}
+async function connectSerial() {
+  if (!('serial' in navigator)) return toast('Web Serial indisponível aqui. No celular, use o botão USB.', true);
+  try { T.port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0483, usbProductId: 0x5740 }] }); await T.port.open({ baudRate: 115200 }); }
+  catch (e) { return clog('Não conectou: ' + e.message); }
+  T.writer = T.port.writable.getWriter(); T.io = { write: u => T.writer.write(u), close: async () => { try { T.writer.releaseLock(); } catch (e) {} try { await T.port.close(); } catch (e) {} } };
+  (async () => { const rd = T.port.readable.getReader(); try { for (;;) { const { value, done } = await rd.read(); if (done) break; onBytes(value); } } catch (e) { clog('leitura: ' + e.message); } finally { try { rd.releaseLock(); } catch (e) {} } })();
+  await ready('porta serial aberta');
+}
+async function connectUsb() {
+  if (!navigator.usb) return toast('WebUSB indisponível neste navegador (use o Chrome).', true);
+  let dev; try { dev = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483 }] }); } catch (e) { return clog('Nenhum aparelho escolhido: ' + e.message); }
+  try {
+    await dev.open(); if (!dev.configuration) await dev.selectConfiguration(1);
+    let ctrl = null, epIn = null, epOut = null;
+    for (const i of dev.configuration.interfaces) { const a = i.alternates[0]; if (a.interfaceClass === 2) ctrl = i.interfaceNumber;
+      for (const e of a.endpoints) if (e.type === 'bulk') { if (e.direction === 'in') epIn = epIn || { n: e.endpointNumber, d: i.interfaceNumber }; else epOut = epOut || { n: e.endpointNumber, d: i.interfaceNumber }; } }
+    if (!epIn || !epOut) return clog('Não achei os endpoints de dados do aparelho.');
+    if (ctrl !== null) { try { await dev.claimInterface(ctrl); } catch (e) {} }
+    await dev.claimInterface(epIn.d);
+    if (ctrl !== null) { try { await dev.controlTransferOut({ requestType: 'class', recipient: 'interface', request: 0x22, value: 0x03, index: ctrl }); } catch (e) {} }
+    T.dev = dev; let alive = true;
+    T.io = { write: u => dev.transferOut(epOut.n, u), close: async () => { alive = false; try { await dev.close(); } catch (e) {} } };
+    (async () => { let er = 0; while (alive) { try { const r = await dev.transferIn(epIn.n, 16384); er = 0;
+        if (r.status === 'ok' && r.data.byteLength) onBytes(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength)); else if (r.status === 'stall') await dev.clearHalt('in', epIn.n);
+      } catch (e) { if (!alive) return; clog('leitura USB: ' + e.message); if (++er > 3) { clog('leitura USB encerrada; reconecte.'); setConn(false); return; } try { await dev.clearHalt('in', epIn.n); } catch (e2) {} await sleep(100); } } })();
+    await ready('USB aberto: ' + (dev.productName || 'TinySA'));
+  } catch (e) { clog('Falha no USB: ' + e.message); }
+}
+async function disconnect() { T.stop = true; T.liveOn = false; try { await T.io?.close(); } catch (e) {} T.io = null; setConn(false); }
+async function scanRaw(f0, f1, n) {
+  for (let tent = 1; tent <= 3; tent++) {
+    T.rawCap = [];
+    try { await cmd(`scanraw ${Math.round(f0)} ${Math.round(f1)} ${n}`, 120000); await sleep(50); } catch (e) { T.rawCap = null; throw e; }
+    const d = T.rawCap; T.rawCap = null; const v = []; let i = d.indexOf(0x7b);
+    if (i >= 0) { i++; while (i + 2 < d.length && d[i] === 0x78) { v.push((d[i + 1] | d[i + 2] << 8) / 32 - 174); i += 3; } }
+    if (v.length === n && d[i] === 0x7d) return v;
+    clog(`  scanraw com ${v.length} de ${n} pontos (tentativa ${tent}), ${d.length} bytes`);
+  }
+  throw new Error('o aparelho não devolveu os pontos pedidos');
+}
+const atual = s => { const m = /\|\s*([^|]+)$/.exec(String(s || '').replace(/[\r\n]+/g, ' ').trim()); return m ? m[1].trim() : ''; };
+async function capture() {
+  const a = +$('#cA').value, b = +$('#cB').value, n = Math.round(+$('#cN').value), reps = Math.max(1, Math.round(+$('#cReps').value)), rbw = $('#cRbw').value.trim(), att = $('#cAtt').value.trim();
+  if (!(b > a) || !(n >= 2)) return toast('Faixa ou pontos inválidos', true);
+  if (T.liveOn) return toast('Pare o modo ao vivo antes de capturar', true);
+  T.capRun = true; T.stop = false; T.acc = null; $('#bCRun').disabled = true; $('#bCStop').disabled = false; $('#bCAdd').disabled = true;
+  try {
+    if (rbw) clog('rbw ' + rbw + ': ' + ((await cmd('rbw ' + rbw)).join(' ') || 'ok'));
+    if (att) clog('attenuate ' + att + ': ' + ((await cmd('attenuate ' + att)).join(' ') || 'ok'));
+    T.meta = {}; for (const c of ['rbw', 'attenuate', 'sweep']) { try { T.meta[c] = (await cmd(c)).join(' | '); clog(`${c}: ${T.meta[c]}`); } catch (e) {} }
+    for (let r = 0; r < reps && !T.stop; r++) {
+      const t0 = performance.now(), v = await scanRaw(a * 1e6, b * 1e6, n);
+      if (!T.acc || T.acc.n0 !== v.length) T.acc = { n0: v.length, n: 0, max: v.map(() => -999), sum: v.map(() => 0), cur: v, a, b };
+      T.acc.n++; T.acc.cur = v; v.forEach((x, i) => { T.acc.max[i] = Math.max(T.acc.max[i], x); T.acc.sum[i] += x; });
+      $('#cSt').textContent = `varredura ${T.acc.n} de ${reps} (${((performance.now() - t0) / 1000).toFixed(1)} s cada)`; capPlot(); $('#bCAdd').disabled = false;
+    }
+  } catch (e) { clog('Erro: ' + e.message); toast('Erro na captura: ' + e.message, true); }
+  T.capRun = false; $('#bCRun').disabled = !T.io; $('#bCStop').disabled = true;
+}
+function capPlot() {
+  const c = T.acc; if (!c) return; const W = 1000, H = 280, L = 46, R = 10, Tp = 10, B = 24, N = c.n0, mean = c.sum.map(s => s / c.n), all = [...c.max, ...mean, ...c.cur];
+  const lo = Math.floor(Math.min(...all) / 10) * 10 - 10, hi = Math.ceil(Math.max(...all) / 10) * 10 + 5, x = i => L + i / (N - 1) * (W - L - R), y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`; for (let v = hi - (hi % 10); v >= lo; v -= 10) s += `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let k = 0; k <= 6; k++) s += `<text class="ax" x="${x(k / 6 * (N - 1))}" y="${H - 6}" text-anchor="middle">${(c.a + (c.b - c.a) * k / 6).toFixed(1)}</text>`;
+  const p = (arr, col, w) => `<polyline fill="none" stroke="${col}" stroke-width="${w}" points="${arr.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>`;
+  $('#cPlot').innerHTML = s + p(c.cur, '#5f6b7b', 1) + p(mean, '#5cc2b0', 1.5) + p(c.max, '#e0707a', 1.5) + '</svg>';
+}
+function capAdd() {
+  const c = T.acc; if (!c) return; const w = $('#cWhat').value, v = w === 'max' ? c.max : c.sum.map(s => s / c.n), f = v.map((_, i) => Math.round((c.a + (c.b - c.a) * i / (c.n0 - 1)) * 1e6));
+  const rb = parseRbw(atual(T.meta.rbw)), at = atual(T.meta.attenuate);
+  addMeasurement({ file: 'captura ao vivo', local: $('#cLoc').value.trim() || S.loc, date: new Date().toISOString().slice(0, 19).replace('T', ' '), rbw: rb, att: at === '' ? '' : at + ' dB', method: 'scanraw', sweeps: String(c.n), f, l: v.map(x => Math.round(x * 100) / 100) });
+  changed(); toast('Captura adicionada às medições');
+}
+$('#bCSerial').onclick = connectSerial; $('#bCUsb').onclick = connectUsb; $('#bCOff').onclick = disconnect;
+$('#bCRun').onclick = capture; $('#bCStop').onclick = () => T.stop = true; $('#bCAdd').onclick = capAdd;
+
+/* ================= início ================= */
+try { const j = localStorage.getItem(LS); if (j) fromJson(JSON.parse(j)); } catch (e) {}
+renderAll();
+</script>
+</body>
+</html>
